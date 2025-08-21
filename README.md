@@ -5,7 +5,7 @@
 This is a **complete web companion** for *Phasmophobia*, designed to replicate and extend the in-game journal. It helps you identify ghosts, track maps, cursed items, sanity thresholds, and manage special modes — all in one spooky, customizable, user-friendly app.
 
 Live Site (once GitHub Pages enabled):
-➡️ `https://gitpenguin33.github.io/GhostNotes/`
+➡️ `https://github.com/GitPenguin33/GhostNotesPhasmophobia`
 
 Table of Contents
 * What GhostNotes is
