@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phasmophobia Helper</title>
+  <!-- Load default and spooky fonts from Google Fonts. Creepster, Nosifer and Special Elite are used for spooky themes. -->
+  <!-- Load default and spooky fonts from Google Fonts. Added Eater for a more readable spooky option. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Creepster&family=Nosifer&family=Special+Elite&family=Eater&display=swap">
+  <style>
+    :root {
+      /* colour palette for light mode */
+      --accent: #0a63b0;
+      --background: #f7fbff;
+      --background-gradient: linear-gradient(180deg,#f7fbff 0%,#e8f3ff 100%);
+      --text: #073a7a;
+      --card-bg: #ffffff;
+      --card-border: #ddd;
+      --toolbar-bg: #ffffff;
+      --toolbar-border: #ccd9ea;
+      --toolbar-button-bg: #f0f6ff;
+      --toolbar-button-hover: #d9e8ff;
+      --filter-bg: #eaf2ff;
+      --card-radius: 8px;
+    /* customisation variables */
+    --card-padding: 0.7rem;
+    --grid-gap: 0.8rem;
+    }
+    .dark {
+      --accent: #1e88e5;
+      --background: #0d253f;
+      --background-gradient: #0d253f;
+      --text: #e0e6ed;
+      --card-bg: #143d6b;
+      --card-border: #1d517d;
+      --toolbar-bg: #0d253f;
+      --toolbar-border: #1d517d;
+      --toolbar-button-bg: #143d6b;
+      --toolbar-button-hover: #1e3f64;
+      --filter-bg: #143d6b;
+      --card-radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--background-gradient);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      text-align: center;
+      padding: 1rem;
+      font-size: 1.8rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+    }
+    #toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--toolbar-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+      overflow-x: auto;
+    }
+    #toolbar button {
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 6px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    #toolbar button:hover {
+      background: var(--toolbar-button-hover);
+    }
+    #filterBar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--filter-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+      align-items: center;
+    }
+    #filterBar label {
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    /* collapse filter bar: hide labels when collapsed */
+    #filterBar.collapsed label {
+      display: none;
+    }
+    #toggleFiltersBtn {
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      cursor: pointer;
+      padding: 0.2rem 0.5rem;
+    }
+    #toggleFiltersBtn:hover {
+      background: var(--toolbar-button-hover);
+    }
+    #filterBar.collapsed #toggleFiltersBtn {
+      transform: rotate(180deg);
+    }
+    #filterBar input[type="text"], #filterBar select {
+      padding: 0.3rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    /* container for tabs */
+    /* navigation for sections */
+    #mainNav {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 0.3rem;
+      padding: 0.4rem 0.8rem;
+      background: var(--toolbar-bg);
+      border-bottom: 1px solid var(--toolbar-border);
+    }
+    .nav-btn {
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    /* view sections */
+    .view-section { display: none; padding: 1rem; flex: 1; }
+    /* ghost cards */
+    #ghostContainer {
+      flex: 1;
+      padding: 1rem;
+      display: none;
+    }
+    #ghostList {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: var(--grid-gap, 0.8rem);
+    }
+
+    /* list layout for ghost list */
+    #ghostList.list-layout {
+      grid-template-columns: 1fr;
+    }
+    .ghost-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--card-radius);
+      padding: var(--card-padding, 0.7rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      position: relative;
+    }
+    .ghost-card h4 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+    .evidence-tags, .trait-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+    .tag {
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      font-size: 0.7rem;
+    }
+    .ghost-edit-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.7rem;
+      cursor: pointer;
+    }
+
+    /* Accessibility: highlight focus for interactive elements */
+    button:focus, select:focus, input:focus, a:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    /* map view */
+    #mapContainer {
+      flex: 1;
+      padding: 1rem;
+      display: none;
+    }
+    #mapSelect {
+      margin-bottom: 1rem;
+      padding: 0.3rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    #mapDetails ul {
+      list-style: none;
+      padding-left: 0;
+    }
+    #mapDetails li {
+      margin-bottom: 0.3rem;
+    }
+    /* overlays */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .overlay-content {
+      background: var(--card-bg);
+      color: var(--text);
+      padding: 1rem;
+      border-radius: 8px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .overlay-content h3 {
+      margin-top: 0;
+    }
+    .overlay-content label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-size: 0.85rem;
+    }
+    .overlay-content input[type="text"], .overlay-content select, .overlay-content textarea {
+      width: 100%;
+      padding: 0.4rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    .overlay-content .checkbox-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .overlay-content .checkbox-group label {
+      display: flex;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .overlay-content .button-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+    .overlay-content button {
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--toolbar-border);
+      border-radius: 4px;
+      background: var(--toolbar-button-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .overlay-content button:hover {
+      background: var(--toolbar-button-hover);
+    }
+    /* mobile view: narrower cards */
+    .phone #ghostList {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    .phone .ghost-card h4 {
+      font-size: 0.9rem;
+    }
+    .phone #toolbar {
+      font-size: 0.85rem;
+    }
+
+    /* timer groups */
+    .timer-group {
+      margin-bottom: 1rem;
+    }
+    .timer-group h4 {
+      margin: 0 0 0.3rem 0;
+    }
+    .timer-group span {
+      font-weight: bold;
+      margin-right: 0.5rem;
+      white-space: nowrap;
+    }
+    .timer-group button {
+      margin-left: 0.3rem;
+      padding: 0.2rem 0.5rem;
+    }
+    @media print {
+      /* print styles: hide toolbar and filter */
+      #toolbar, #filterBar, #viewTabs, .ghost-edit-btn, #mapSelect, #saveDataLink {
+        display: none !important;
+      }
+      .overlay { display: none !important; }
+      body { background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header id="appHeader">Phasmophobia Helper</header>
+  <!-- top toolbar with file/data actions -->
+  <div id="toolbar">
+    <!-- Add Ghost and Add Map buttons removed in unified view -->
+    <button id="saveBtn">Export Data</button>
+    <button id="loadBtn">Import Data</button>
+    <button id="exportClipboardBtn">Copy Data</button>
+    <input type="file" id="loadInput" accept="application/json" style="display:none" />
+    <button id="darkModeBtn">Theme</button>
+    <button id="phoneViewBtn">Phone View</button>
+    <button id="printBtn">Print</button>
+    <button id="overlayBtn">Overlay</button>
+  </div>
+  <!-- main navigation bar -->
+  <nav id="mainNav">
+    <button class="nav-btn active" data-view="journal">Journal</button>
+    <button class="nav-btn" data-view="maps">Maps</button>
+    <button class="nav-btn" data-view="modes">Modes</button>
+    <button class="nav-btn" data-view="objectives">Objectives</button>
+    <button class="nav-btn" data-view="equipment">Equipment</button>
+    <button class="nav-btn" data-view="cursed">Cursed Items</button>
+    <button class="nav-btn" data-view="randomizer">Randomizer</button>
+    <button class="nav-btn" data-view="settings">Settings</button>
+    <button class="nav-btn" data-view="help">Help</button>
+    <button class="nav-btn" data-view="about">About</button>
+  </nav>
+  <!-- filter bar for journal view (always visible in unified view) -->
+  <div id="filterBar" style="display:flex">
+    <!-- Evidence filters: three dropdowns for cross‑checking -->
+    <label>Evidence 1:
+      <select id="evidenceFilter1"></select>
+    </label>
+    <label>Evidence 2:
+      <select id="evidenceFilter2"></select>
+    </label>
+    <label>Evidence 3:
+      <select id="evidenceFilter3"></select>
+    </label>
+    <label>Traits:
+      <select id="traitFilter" multiple size="5"></select>
+    </label>
+    <label>Search:
+      <input type="text" id="searchInput" placeholder="Search ghosts..." />
+    </label>
+    <button id="clearFiltersBtn">Clear</button>
+    <button id="toggleFiltersBtn" title="Hide/show filters">▲</button>
+    <!-- Timers displayed within journal filter bar (mini timers) -->
+    <div id="journalTimers" style="margin-left:auto; display:flex; flex-direction:column; gap:0.3rem; align-items:flex-end;">
+      <!-- Mini timers with labels for clarity -->
+      <div class="timer-group" style="margin:0; display:flex; align-items:center; gap:0.3rem;">
+        <span style="font-size:0.7rem; font-weight:bold;">Smudge:</span>
+        <span id="smudgeTimerMini">00:00</span>
+        <button id="startSmudgeMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Start</button>
+        <button id="resetSmudgeMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Reset</button>
+      </div>
+      <div class="timer-group" style="margin:0; display:flex; align-items:center; gap:0.3rem;">
+        <span style="font-size:0.7rem; font-weight:bold;">Hunt:</span>
+        <span id="huntTimerMini">00:00</span>
+        <button id="startHuntMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Start</button>
+        <button id="resetHuntMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Reset</button>
+      </div>
+      <div class="timer-group" style="margin:0; display:flex; align-items:center; gap:0.3rem;">
+        <span style="font-size:0.7rem; font-weight:bold;">Cooldown:</span>
+        <span id="cooldownTimerMini">00:00</span>
+        <button id="startCooldownMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Start</button>
+        <button id="resetCooldownMini" style="padding:0.1rem 0.4rem; font-size:0.7rem;">Reset</button>
+      </div>
+    </div>
+  </div>
+  <!-- journal view (ghosts) -->
+  <div id="journalView" class="view-section" data-section="journal" style="display:block">
+    <div id="ghostList"></div>
+  </div>
+  <!-- map view -->
+  <div id="mapsView" class="view-section" data-section="maps" style="display:block">
+    <select id="mapSelect"></select>
+    <div id="mapDetails"></div>
+  </div>
+  <!-- no evidence guide view -->
+  <!-- modes view combines no evidence, challenges, blood moon and custom difficulty tools -->
+  <div id="modesView" class="view-section" data-section="modes" style="display:block">
+    <h3>Modes &amp; Tools</h3>
+    <!-- Zero / No Evidence mode -->
+    <h4>Zero Evidence Mode</h4>
+    <p>In Zero Evidence runs (e.g., Nightmare or Insanity), you cannot rely on evidence to identify the ghost. Use behaviour‑based tests to narrow down possibilities:</p>
+    <div id="modesNoEvidenceList"></div>
+    <!-- Nightmare and Insanity descriptions -->
+    <h4>Nightmare Mode</h4>
+    <p>Nightmare mode provides only two pieces of evidence, increases ghost activity and aggressiveness, and has hunts start at higher sanity levels. The fuse box may start off and the ghost roams more frequently.</p>
+    <h4>Insanity Mode</h4>
+    <p>Insanity mode limits you to one evidence and significantly boosts ghost strength, activity and hunt frequency. Sanity drains faster and hunts can begin at high sanity levels.</p>
+    <!-- Blood Moon mode -->
+    <h4>Blood Moon Mode</h4>
+    <label><input type="checkbox" id="bloodMoonToggle"/> Enable Blood Moon adjustments</label>
+    <p id="bloodMoonInfo" style="display:none">Blood Moon increases difficulty and modifies certain ghost behaviours. Enable this toggle to apply Blood Moon modifiers during your session.</p>
+    <!-- Tools specific to Blood Moon: sanity calculator and footstep tracker -->
+    <div id="bloodMoonTools" style="margin-top:0.5rem;">
+      <h5>Sanity Calculator</h5>
+      <label>Starting Sanity (%): <input type="number" id="startingSanity" min="0" max="100" value="100" /></label><br />
+      <label>Passive Time (minutes): <input type="number" id="passiveMinutes" min="0" value="10" /></label><br />
+      <label>Active Time (minutes): <input type="number" id="activeMinutes" min="0" value="0" /></label><br />
+      <button id="calcSanity">Calculate</button>
+      <p id="sanityResult"></p>
+      <h5>Footstep Tracker</h5>
+      <p style="margin-bottom:0.4rem;">Press “Log Footstep” every time you hear a footstep during a hunt. The average interval can help determine if you are dealing with a quiet ghost such as a Myling.</p>
+      <button id="logFootstep">Log Footstep</button>
+      <button id="resetFootsteps">Reset</button>
+      <ul id="footstepList" style="max-height:120px; overflow-y:auto; padding-left:1rem;"></ul>
+      <p id="footstepAverage"></p>
+    </div>
+    <!-- Custom difficulty builder -->
+    <h4>Custom Difficulty</h4>
+    <p>Use these sliders to craft your own difficulty preset. Adjust values and generate a code you can share with friends.</p>
+    <div id="difficultyBuilder">
+      <label>Starting Sanity (%):
+        <input type="number" id="diffStartSanity" min="0" max="100" value="100" />
+      </label><br />
+      <label>Sanity Pill Restore (%):
+        <input type="number" id="diffPillRestore" min="0" max="100" value="50" />
+      </label><br />
+      <label>Hunt Grace Period (seconds):
+        <input type="number" id="diffGrace" min="0" max="10" value="5" />
+      </label><br />
+      <label>Evidence Given:
+        <select id="diffEvidence">
+          <option value="3">All evidence (3)</option>
+          <option value="2">Nightmare (2)</option>
+          <option value="1">Insanity (1)</option>
+          <option value="0">Zero</option>
+        </select>
+      </label><br />
+      <label>Hunt Duration (seconds):
+        <input type="number" id="diffHuntDuration" min="15" max="90" value="60" />
+      </label><br />
+      <label>Ghost Speed Multiplier:
+        <input type="number" id="diffSpeed" min="0.5" max="3" step="0.1" value="1" />
+      </label><br />
+      <button id="generateDifficulty">Generate Preset Code</button>
+      <p id="difficultyCode" style="word-break:break-all"></p>
+    </div>
+    <!-- Weekly challenge -->
+    <h4>Weekly Challenge</h4>
+    <textarea id="weeklyChallengeInput" rows="3" placeholder="Enter current weekly challenge details..."></textarea>
+    <button id="saveWeeklyChallenge">Save Challenge</button>
+  </div>
+  <!-- equipment view -->
+  <div id="equipmentView" class="view-section" data-section="equipment" style="display:block">
+    <h3>Equipment Information</h3>
+    <div id="equipmentInfo"></div>
+  </div>
+  <!-- cursed items view -->
+  <div id="cursedView" class="view-section" data-section="cursed" style="display:block">
+    <h3>Cursed Possessions &amp; Commands</h3>
+    <div id="cursedInfo"></div>
+  </div>
+  <!-- objectives view -->
+  <div id="objectivesView" class="view-section" data-section="objectives" style="display:block">
+    <h3>Objective Tracker</h3>
+    <p>Check off optional objectives as you complete them:</p>
+    <div id="objectiveList"></div>
+  </div>
+  <!-- randomizer view -->
+  <div id="randomizerView" class="view-section" data-section="randomizer" style="display:block">
+    <h3>Randomizer</h3>
+    <button id="randomGhost">Random Ghost</button>
+    <button id="randomMap">Random Map</button>
+    <p id="randomResult"></p>
+  </div>
+  <!-- settings view -->
+  <div id="settingsView" class="view-section" data-section="settings" style="display:block">
+    <h3>Settings &amp; Customization</h3>
+    <div id="settingsForm"></div>
+    <button id="saveSettings">Save Settings</button>
+  </div>
+  <!-- help view -->
+  <div id="helpView" class="view-section" data-section="help" style="display:block">
+    <h3>Help &amp; How‑To</h3>
+    <div id="helpContent"></div>
+  </div>
+  <!-- about view -->
+  <div id="aboutView" class="view-section" data-section="about" style="display:block">
+    <h3>About</h3>
+    <p>This helper tool for Phasmophobia is built to assist players with identifying ghosts, tracking map details, and more. It includes timers, challenge tracking and customization options. Version <span id="appVersion"></span>.</p>
+    <p>Created by Frank Kroto.</p>
+  </div>
+  <!-- ghost edit overlay -->
+  <div id="ghostOverlay" class="overlay">
+    <div class="overlay-content" id="ghostOverlayContent">
+      <h3 id="ghostOverlayTitle">Edit Ghost</h3>
+      <label>Name:
+        <input type="text" id="ghostNameInput" />
+      </label>
+      <label>Evidence:</label>
+      <div class="checkbox-group" id="ghostEvidenceGroup"></div>
+      <label>Traits:</label>
+      <div class="checkbox-group" id="ghostTraitGroup"></div>
+      <label>Description:
+        <textarea id="ghostDescriptionInput" rows="3"></textarea>
+      </label>
+      <div class="button-row">
+        <button id="ghostDeleteBtn">Delete</button>
+        <button id="ghostCancelBtn">Cancel</button>
+        <button id="ghostSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+  <!-- map edit overlay -->
+  <div id="mapOverlay" class="overlay">
+    <div class="overlay-content" id="mapOverlayContent">
+      <h3 id="mapOverlayTitle">Edit Map</h3>
+      <label>Map Name:
+        <input type="text" id="mapNameInput" />
+      </label>
+      <label>Breaker Spawns (comma‑separated locations):
+        <input type="text" id="mapBreakerInput" />
+      </label>
+      <label>Cursed Items (format: item:location; separate by commas):
+        <input type="text" id="mapCursedInput" />
+      </label>
+      <div class="button-row">
+        <button id="mapDeleteBtn">Delete</button>
+        <button id="mapCancelBtn">Cancel</button>
+        <button id="mapSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- floating overlay panel for quick ghost reference -->
+  <div id="overlayPanel" style="position:fixed; width:300px; max-height:80vh; background:var(--card-bg); color:var(--text); border:1px solid var(--card-border); border-radius:8px; padding:0.5rem; z-index:2000; display:none; overflow-y:auto; box-shadow:0 2px 8px rgba(0,0,0,0.3);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+      <strong>Overlay</strong>
+      <button id="closeOverlayBtn" style="border:1px solid var(--toolbar-border); background:var(--toolbar-button-bg); color:var(--text); border-radius:4px; cursor:pointer;">✕</button>
+    </div>
+    <div id="overlayFilters" style="display:flex; flex-direction:column; gap:0.3rem;">
+      <label style="font-size:0.8rem;">Evidence:
+        <select id="overlayEvidence" multiple size="5" style="width:100%;"></select>
+      </label>
+      <label style="font-size:0.8rem;">Traits:
+        <select id="overlayTraits" multiple size="5" style="width:100%;"></select>
+      </label>
+    </div>
+    <div id="overlayGhostList" style="margin-top:0.5rem;"></div>
+  </div>
+  <!-- hidden download link for saving -->
+  <a id="saveDataLink" style="display:none"></a>
+
+  <!-- Toast container for micro‑UX notifications -->
+  <div id="toastContainer" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:5000;"></div>
+  <script>
+    /*
+     * Phasmophobia Helper
+     * This script manages ghost and map data, allows filtering, editing, saving and loading.
+     * Data is persisted in localStorage under the key 'phas_data'.
+     */
+    (function() {
+      // Default evidence and trait lists
+      const evidenceList = [
+        'EMF Level 5',
+        'D.O.T.S Projector',
+        'Ultraviolet',
+        'Ghost Orb',
+        'Ghost Writing',
+        'Spirit Box',
+        'Freezing Temperatures'
+      ];
+      const traitList = [
+        'Targets single player',
+        'Hunts early',
+        'Won\'t turn off lights',
+        'Hates fire/candles',
+        'Speeds up near electronics',
+        'Quiet footsteps',
+        'Age based speed',
+        'High activity',
+        'Roams often',
+        'Slow when close'
+      ];
+      // Default dataset with ghost names and evidence (traits empty by default)
+      const defaultData = {
+        ghosts: [
+          {
+            id:'banshee',
+            name:'Banshee',
+            evidence:['D.O.T.S Projector','Ghost Orb','Ultraviolet'],
+            traits:['Targets single player'],
+            description:'Targets one player and sings during ghost events.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds like most ghosts.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Only targets its chosen player during hunts.',
+            sanity:'50% (only checks its target’s sanity)',
+            strengths:['Targets one player and ignores others'],
+            weaknesses:['Crucifix has extended effective range on Banshee']
+          },
+          {
+            id:'demon',
+            name:'Demon',
+            evidence:['Ghost Writing','Ultraviolet','Freezing Temperatures'],
+            traits:['Hunts early'],
+            description:'Hunts at much higher sanity and has a shortened hunt cooldown.',
+            smudgeEffect:'Smudge sticks only prevent hunts for 60 seconds on a Demon.',
+            huntInfo:'Moves at normal speed with line‑of‑sight acceleration. Can use an ability to hunt regardless of sanity and has a reduced hunt cooldown (20 seconds).',
+            sanity:'70% (can hunt at any sanity during its ability)',
+            strengths:['Can hunt very early and frequently'],
+            weaknesses:['Crucifix has larger prevention range']
+          },
+          {
+            id:'deogen',
+            name:'Deogen',
+            evidence:['D.O.T.S Projector','Ghost Writing','Spirit Box'],
+            traits:['Slow when close'],
+            description:'Always knows your location and cannot be hidden from.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Ignores line‑of‑sight acceleration. Charges at up to 3 m/s when far away but slows to about 0.4 m/s when within 2.5 m of a player.',
+            sanity:'40%',
+            strengths:['Always knows your location and sees through hiding'],
+            weaknesses:['Extremely slow when close to a player']
+          },
+          {
+            id:'goryo',
+            name:'Goryo',
+            evidence:['D.O.T.S Projector','EMF Level 5','Ultraviolet'],
+            traits:['Stays in ghost room'],
+            description:'Only shows its D.O.T.S silhouette through a video camera and rarely leaves its favourite room.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed and accelerates when it maintains line‑of‑sight during a chase.',
+            sanity:'50%',
+            strengths:['Rarely roams and often returns to its room'],
+            weaknesses:['Only shows DOTS through video camera']
+          },
+          {
+            id:'hantu',
+            name:'Hantu',
+            evidence:['Ghost Orb','Ultraviolet','Freezing Temperatures'],
+            traits:['Faster in cold'],
+            description:'Moves faster in low temperatures and slower in warm areas.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Speed depends on room temperature, ranging from around 1.4 m/s in warm rooms to about 2.7 m/s in cold rooms. Ignores line‑of‑sight acceleration.',
+            sanity:'50%',
+            strengths:['Very fast in cold rooms'],
+            weaknesses:['Significantly slower in warm rooms']
+          },
+          {
+            id:'jinn',
+            name:'Jinn',
+            evidence:['EMF Level 5','Ultraviolet','Freezing Temperatures'],
+            traits:['Hates turning off breaker'],
+            description:'Travels faster when the fuse box is on and its target is far away. Cannot turn the breaker off.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at a fixed 2.5 m/s if it has line‑of‑sight to a player more than 3 m away and the fuse box is on. Otherwise it moves at standard speed with line‑of‑sight acceleration.',
+            sanity:'50%',
+            strengths:['Becomes very fast when victim is far away and power is on'],
+            weaknesses:['Cannot turn off the breaker']
+          },
+          {
+            id:'mare',
+            name:'Mare',
+            evidence:['Ghost Writing','Ghost Orb','Spirit Box'],
+            traits:['Turns off lights'],
+            description:'More likely to attack and roam in the dark and actively turns lights off.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Hunts earlier in darkness (higher sanity) and later when lights are on.',
+            sanity:'60% in darkness, 40% in light',
+            strengths:['More powerful in the dark'],
+            weaknesses:['Less aggressive when lights are on']
+          },
+          {
+            id:'moroi',
+            name:'Moroi',
+            evidence:['Ghost Writing','Freezing Temperatures','Spirit Box'],
+            traits:['Curses voice'],
+            description:'Curses players via the Spirit Box, causing rapid sanity drain.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds and blind the Moroi for 7.5 seconds during hunts.',
+            huntInfo:'Its base speed increases as average sanity decreases (1.5–2.25 m/s). With continuous line‑of‑sight it can reach speeds above 3.7 m/s at very low sanity.',
+            sanity:'50%',
+            strengths:['Curses players causing rapid sanity drain','Gets faster as sanity drops'],
+            weaknesses:['Smudge sticks have longer effect on Moroi']
+          },
+          {
+            id:'myling',
+            name:'Myling',
+            evidence:['Ghost Writing','EMF Level 5','Ultraviolet'],
+            traits:['Quiet footsteps'],
+            description:'Makes quieter hunting and footstep noises.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Its hunt footsteps and sounds are audible only within about 12 m.',
+            sanity:'50%',
+            strengths:['Footsteps and hunt sounds are very quiet'],
+            weaknesses:['Produces more paranormal sounds on parabolic microphone']
+          },
+          {
+            id:'obake',
+            name:'Obake',
+            evidence:['EMF Level 5','Ghost Orb','Ultraviolet'],
+            traits:['Varied fingerprints'],
+            description:'Leaves unique fingerprint shapes and occasionally no fingerprints. Can shapeshift during hunts.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Behaves like a standard ghost during hunts, moving at normal speed with line‑of‑sight acceleration.',
+            sanity:'50%',
+            strengths:['Can shapeshift leaving unusual fingerprints'],
+            weaknesses:['Occasionally fails to leave fingerprints at all']
+          },
+          {
+            id:'oni',
+            name:'Oni',
+            evidence:['D.O.T.S Projector','EMF Level 5','Freezing Temperatures'],
+            traits:['High activity'],
+            description:'More active when players are nearby and throws objects frequently.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration and appears more visible during hunts.',
+            sanity:'50%',
+            strengths:['Very active and visible when players are nearby'],
+            weaknesses:['Activity makes it easier to identify']
+          },
+          {
+            id:'onryo',
+            name:'Onryo',
+            evidence:['Ghost Orb','Freezing Temperatures','Spirit Box'],
+            traits:['Hates fire/candles'],
+            description:'Extinguishing a flame can cause it to hunt; active fire prevents it from hunting.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Hunts immediately after extinguishing the third flame and near a flame its hunt threshold is reduced.',
+            sanity:'60% normally; 40% near a lit flame; will hunt regardless of sanity after every third flame blowout',
+            strengths:['Triggered by extinguishing flames'],
+            weaknesses:['Will not hunt if there is an active flame nearby']
+          },
+          {
+            id:'phantom',
+            name:'Phantom',
+            evidence:['D.O.T.S Projector','Ultraviolet','Spirit Box'],
+            traits:['Disappears in photos'],
+            description:'Looking at a Phantom drains your sanity faster and taking a photo causes it to disappear for a moment.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Becomes momentarily invisible when photographed.',
+            sanity:'50%',
+            strengths:['Looking at it rapidly drains sanity'],
+            weaknesses:['Disappears when photographed']
+          },
+          {
+            id:'poltergeist',
+            name:'Poltergeist',
+            evidence:['Ghost Writing','Ultraviolet','Spirit Box'],
+            traits:['Throws many items'],
+            description:'Manipulates multiple objects at once and throws objects more often.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration and is capable of throwing many objects during hunts.',
+            sanity:'50%',
+            strengths:['Can throw many objects at once'],
+            weaknesses:['Almost powerless in empty rooms with few objects']
+          },
+          {
+            id:'raiju',
+            name:'Raiju',
+            evidence:['D.O.T.S Projector','EMF Level 5','Ghost Orb'],
+            traits:['Speeds up near electronics'],
+            description:'Moves much faster near active electronic equipment and interferes with electronics.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'When within range of active electronics it moves at a fixed 2.5 m/s, overriding line‑of‑sight acceleration. Otherwise it moves at normal speed and accelerates with line‑of‑sight.',
+            sanity:'50% (65% when near electronics)',
+            strengths:['Speed dramatically increases near electronic equipment'],
+            weaknesses:['Interferes with electronics which makes it easy to detect']
+          },
+          {
+            id:'revenant',
+            name:'Revenant',
+            evidence:['Ghost Writing','Ghost Orb','Freezing Temperatures'],
+            traits:['Slow but fast in chase'],
+            description:'Moves very slowly when it has no line‑of‑sight but sprints when it sees a player.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at about 1 m/s when it has no line‑of‑sight. When it sees a player it sprints at around 3 m/s until it loses sight, then slows gradually back to 1 m/s.',
+            sanity:'50%',
+            strengths:['Very fast when chasing a visible target'],
+            weaknesses:['Extremely slow when not chasing']
+          },
+          {
+            id:'shade',
+            name:'Shade',
+            evidence:['Ghost Writing','EMF Level 5','Freezing Temperatures'],
+            traits:['Shy ghost'],
+            description:'A very shy ghost that is less likely to show itself or perform actions when players are nearby.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Will not initiate a hunt if at least one player is in the same room.',
+            sanity:'35%',
+            strengths:['Shy and less active making it hard to find'],
+            weaknesses:['Hard to provoke meaning it is less dangerous']
+          },
+          {
+            id:'spirit',
+            name:'Spirit',
+            evidence:['Ghost Writing','EMF Level 5','Spirit Box'],
+            traits:['No unique trait'],
+            description:'A standard ghost with no special strengths or weaknesses.',
+            smudgeEffect:'Smudge sticks prevent a Spirit from hunting for 180 seconds (twice as long as most ghosts).',
+            huntInfo:'Moves at normal speed with line‑of‑sight acceleration.',
+            sanity:'50%',
+            strengths:['No special strengths'],
+            weaknesses:['Smudge sticks prevent it from hunting for longer']
+          },
+          {
+            id:'thaye',
+            name:'Thaye',
+            evidence:['D.O.T.S Projector','Ghost Writing','Ghost Orb'],
+            traits:['Age based speed'],
+            description:'Starts extremely active and fast then gradually slows down as it ages.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Begins hunts at around 2.75 m/s and slows by approximately 0.175 m/s each time it ages (about every 1–2 minutes) until reaching about 1 m/s. Line‑of‑sight acceleration adds on top of its current speed.',
+            sanity:'Starts at 75% and decreases by 6% per age stage (down to 15%)',
+            strengths:['Starts extremely active and fast'],
+            weaknesses:['Ages rapidly and slows down significantly']
+          },
+          {
+            id:'mimic',
+            name:'The Mimic',
+            evidence:['Ultraviolet','Freezing Temperatures','Spirit Box'],
+            traits:['Mimics other ghosts','Ghost Orbs as hidden evidence'],
+            description:'The Mimic is an elusive ghost capable of imitating the abilities, speeds and hunt thresholds of any other ghost. It always produces Spirit Box, Fingerprints and Freezing Temperatures as evidence but will also spawn Ghost Orbs as a fourth “fake” evidence to trick investigators.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Because it imitates other ghosts, its hunt speed and behaviour change depending on the ghost it is currently mimicking.',
+            sanity:'Inherits the hunt sanity threshold of the ghost it mimics',
+            strengths:['Can imitate any ghost’s abilities and behaviour'],
+            weaknesses:['Always produces Ghost Orbs in addition to its three evidences, which can give it away']
+          },
+          {
+            id:'twins',
+            name:'The Twins',
+            evidence:['EMF Level 5','Freezing Temperatures','Spirit Box'],
+            traits:['Roams often'],
+            description:'Consists of two entities that can perform actions in two places at once.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Main twin moves at around 1.5 m/s while the decoy moves at about 1.9 m/s. Both accelerate when they have line‑of‑sight.',
+            sanity:'50%',
+            strengths:['Can interact in two places at once','One twin is faster than the other'],
+            weaknesses:['Unpredictable activity can give them away']
+          },
+          {
+            id:'wraith',
+            name:'Wraith',
+            evidence:['D.O.T.S Projector','EMF Level 5','Spirit Box'],
+            traits:['Avoids salt'],
+            description:'Rarely touches the ground and cannot be tracked by salt footprints. It may teleport to players randomly.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at standard speed with line‑of‑sight acceleration. Can teleport to a player, making it unpredictable.',
+            sanity:'50%',
+            strengths:['Can teleport to players and rarely touches the ground'],
+            weaknesses:['Stepping in salt can trigger a teleport away']
+          },
+          {
+            id:'yokai',
+            name:'Yokai',
+            evidence:['D.O.T.S Projector','Ghost Orb','Spirit Box'],
+            traits:['Attracted to talking'],
+            description:'More active and hunts at higher sanity when players talk near it. During hunts it can only hear voices and electronics within about 2.5 m.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds.',
+            huntInfo:'Moves at normal speed with line‑of‑sight acceleration. During hunts it can only detect voices and electronics within 2.5 m.',
+            sanity:'80% if players talk nearby; otherwise 50%',
+            strengths:['Triggered by players talking nearby'],
+            weaknesses:['During hunts it only hears voices within a short distance']
+          },
+          {
+            id:'yurei',
+            name:'Yurei',
+            evidence:['D.O.T.S Projector','Ghost Orb','Freezing Temperatures'],
+            traits:['Drains sanity'],
+            description:'Uses its abilities to drastically reduce players’ sanity.',
+            smudgeEffect:'Smudge sticks prevent hunts for 90 seconds and cause a Yurei to return to its favourite room and wander for 90 seconds.',
+            huntInfo:'Moves at normal speed with line‑of‑sight acceleration and can slam doors using its ability.',
+            sanity:'50%',
+            strengths:['Can quickly drain sanity with its abilities'],
+            weaknesses:['Smudging the room it is in will cause it to wander for a longer period']
+          }
+        ],
+        maps: [
+          {
+            id:'tanglewood',
+            name:'Tanglewood Drive',
+            breaker:['Garage','Basement'],
+            cursed:{
+              'Haunted Mirror':['Living Room (hanging on the wall next to the Master Bedroom door on the first floor)'],
+              'Music Box':['Nursery (on a shelf beside a teddy bear on the first floor)'],
+              'Ouija Board':['Basement (on a coffee table at the far end of the basement)'],
+              'Summoning Circle':['Basement (on the floor near the stairs in the basement)'],
+              'Tarot Cards':['Living Room (on a small round table by the window on the first floor)'],
+              'Voodoo Doll':['Garage (sitting on the lid of a plastic storage bin on the first floor)'],
+              'Monkey Paw':['Dining Room (inside a large white cabinet on the first floor)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'edgefield',
+            name:'Edgefield Road',
+            breaker:['Basement','Garage'],
+            cursed:{
+              'Haunted Mirror':['Hallway (hanging on the wall next to the staircase at the entrance on the first floor)'],
+              'Music Box':['Living Room (on a white dresser beside a green bowl and lamp on the first floor)'],
+              'Ouija Board':['Utility Room (on the floor under a metal rack in the back‑left corner of the first floor)'],
+              'Summoning Circle':['Basement (on the ground in the segmented room of the basement)'],
+              'Tarot Cards':['Foyer (on a white dresser with a green dish and photo frames beside the front door on the first floor)'],
+              'Voodoo Doll':['Blue Bedroom (lying on the bed on the second floor)'],
+              'Monkey Paw':['Orange Bedroom (on a blue and pink changing table in the orange bedroom on the second floor)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'willow',
+            name:'Willow Street House',
+            breaker:['Garage','Basement'],
+            cursed:{
+              'Haunted Mirror':['Garage Side Room (on the floor in a small side room off the garage on the first floor)'],
+              'Music Box':['Living Room (on a white dresser near the front door on the first floor)'],
+              'Ouija Board':['Garage Utility (on top of a washing machine in the garage’s utility room on the first floor)'],
+              'Summoning Circle':['Basement (in the hallway near a mannequin in the basement)'],
+              'Tarot Cards':['Living Room (on a small round table with a TV remote near the sofa on the first floor)'],
+              'Voodoo Doll':['Bedroom (on the bottom shelf of a white cabinet in the bedroom at the end of the hallway on the first floor)'],
+              'Monkey Paw':['Hallway Cabinet (inside a white cabinet beyond the kitchen on the first floor)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'ridgeview',
+            name:'Ridgeview Court',
+            breaker:['Basement','Garage'],
+            cursed:{
+              'Haunted Mirror':['Wall Opposite Basement Stairs (hanging above a dresser opposite the basement stairs on the ground floor)'],
+              'Music Box':['Upstairs Bedroom (on top of a chest of drawers in the second‑floor bedroom farthest from the stairs)'],
+              'Ouija Board':['Utility Closet (on shelves in a closet off the dining room on the ground floor)'],
+              'Summoning Circle':['Basement (on the floor directly opposite the basement door)'],
+              'Tarot Cards':['Entry Dresser (on a white dresser with a candle and green bowl to the right as you enter on the ground floor)'],
+              'Voodoo Doll':['Office (on a blue padded bench next to a piano in the first‑floor office near the garage entrance)'],
+              'Monkey Paw':['Upstairs Office (on a white desk with a laptop and green book in a second‑floor room near the bathroom)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'grafton',
+            name:'Grafton Farmhouse',
+            breaker:['Utility Room','Storage Room'],
+            cursed:{
+              'Haunted Mirror':['Foyer (hanging on the wall before the kitchen door on the first floor)'],
+              'Music Box':['Staircase (on a wooden shelf near a potted plant by the stairs on the first floor)'],
+              'Ouija Board':['Utility Closet (on the ground in a utility closet at the back‑right of the first floor)'],
+              'Summoning Circle':['Storage Room Upstairs (on the floor in a storage room on the second floor accessible via the right‑hand side)'],
+              'Tarot Cards':['Dining Room (on the dining table to the left when entering on the first floor)'],
+              'Voodoo Doll':['Nursery (on a small leather chest in the nursery upstairs on the second floor)'],
+              'Monkey Paw':['Bedroom (on a table in the first bedroom on the right on the first floor)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'bleasdale',
+            name:'Bleasdale Farmhouse',
+            breaker:['Workshop','Attic'],
+            cursed:{
+              'Haunted Mirror':['Office (on the wall next to a floor lamp in the office on the first floor)'],
+              'Music Box':['Living Room (on a small wooden table straight ahead of the entrance on the first floor)'],
+              'Ouija Board':['Workshop (on a workbench in the garage or workshop on the first floor)'],
+              'Summoning Circle':['Attic (on the floor next to boxes in the attic)'],
+              'Tarot Cards':['Office (on a desk in the office which is the first room left of the entrance on the first floor)'],
+              'Voodoo Doll':['Upper Hall (on a brown leather chair opposite two bedrooms near the attic stairs on the upper floor)'],
+              'Monkey Paw':['Master Bedroom (on a leather chest next to a crib in the master bedroom upstairs)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'maple',
+            name:'Maple Lodge Campsite',
+            breaker:['Utility Cabin','Camp Office'],
+            cursed:{
+              'Haunted Mirror':['Blue Tent (on the ground inside a blue tent on the left side of the campsite)'],
+              'Music Box':['Cabin Porch (on a metal table outside the main log cabin)'],
+              'Ouija Board':['Bathroom Block (on a shelf in a cleaning closet inside the bathroom block)'],
+              'Summoning Circle':['Cabin Living Room (on the floor of the log cabin living room)'],
+              'Tarot Cards':['North Path (on a small metal camping table next to a red flask by a white tent along the north path)'],
+              'Voodoo Doll':['Campfire Area (near a campfire next to a log on the left side of the map)'],
+              'Monkey Paw':['Pier (on a blue camping chair at the end of the pier)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'woodwind',
+            name:'Camp Woodwind',
+            breaker:['Camp Storage'],
+            cursed:{
+              'Haunted Mirror':['Central Tree (on the ground next to a tree with fairy lights in the centre of camp)'],
+              'Music Box':['Yellow Tent (on a small white table inside a yellow tent on the left side of camp)'],
+              'Ouija Board':['White Games Tent (on a table inside a white tent with outdoor games to the right of the entrance)'],
+              'Summoning Circle':['Food Tent (on the ground inside a white tent with tables and food on the right side)'],
+              'Tarot Cards':['Entrance Bench (on the left picnic bench near the entrance)'],
+              'Voodoo Doll':['Blue Tent (on the ground next to a small blue tent near a large red tent on the far side of the campsite)'],
+              'Monkey Paw':['Purple Tent Platform (on a wooden platform next to a purple tent with marshmallows)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'prison',
+            name:'Prison',
+            breaker:['Main Office','Electrical Room'],
+            cursed:{
+              'Haunted Mirror':['Entrance Hall (under a row of white chairs in the main entrance area)'],
+              'Music Box':['Security Checkpoint (inside the left grey plastic box on the checkpoint desk)'],
+              'Ouija Board':['Security Checkpoint (on the floor behind the desks in the checkpoint area)'],
+              'Summoning Circle':['Entrance Corridor (on the ground near white chairs at the end of the entrance corridor)'],
+              'Tarot Cards':['Security Desk (inside a grey plastic box on the security checkpoint desk)'],
+              'Voodoo Doll':['Security Desk (on the desk near a red scanner in the security checkpoint)'],
+              'Monkey Paw':['Security Desk (on the desk next to a grey plastic box in the security checkpoint)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'sunny',
+            name:'Sunny Meadows',
+            breaker:['Reception','Courtyard'],
+            cursed:{
+              'Haunted Mirror':['Chapel Lower Deck (on the ground in a circle in front of the wooden candle stands at the bottom‑right of the chapel)'],
+              'Music Box':['Chapel Upper Deck (on the ground in front of wooden candle stands in the back‑left corner of the chapel)'],
+              'Ouija Board':['Chapel Upper Deck (on the raised area near the railings in the chapel)'],
+              'Summoning Circle':['Chapel Upper Deck (in the large red circle at the centre of the upper deck)'],
+              'Tarot Cards':['Chapel Upper Deck (on a red cloth near the railings around the upper deck)'],
+              'Voodoo Doll':['Chapel Upper Deck (on the ground in a pool of blood in front of the red metal post)'],
+              'Monkey Paw':['Chapel Upper Deck (at the base of the red metal post in the centre of the upper deck)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'sunny_restricted',
+            name:'Sunny Meadows Restricted',
+            breaker:['Reception','Chapel'],
+            cursed:{
+              'Haunted Mirror':['Chapel (on the floor near the altar in the restricted chapel area)'],
+              'Music Box':['Office (on a desk in the administration office within the restricted area)'],
+              'Ouija Board':['Basement (on a table in a basement storage area within the restricted section)'],
+              'Summoning Circle':['Hospital Wing (on the floor in the hospital wing accessible via the restricted area)'],
+              'Tarot Cards':['Morgue (on a tray in the morgue area)'],
+              'Voodoo Doll':['Surgery (on an operating table in the surgery room)'],
+              'Monkey Paw':['Kitchen (on a counter in the restricted kitchen)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'highschool',
+            name:'Brownstone High School',
+            breaker:['Gym','Power Room'],
+            cursed:{
+              'Haunted Mirror':['Lobby (propped against a brick pillar near the corridor in the lobby)'],
+              'Music Box':['Lobby (on a bench on the right side of the lobby)'],
+              'Ouija Board':['Lobby (on the floor near a brick pillar where the lobby meets the corridor)'],
+              'Summoning Circle':['Corridor (on the floor at the beginning of the corridor)'],
+              'Tarot Cards':['Lobby (on a bench to the left of the entrance)'],
+              'Voodoo Doll':['Lobby (on a bench opposite the entrance)'],
+              'Monkey Paw':['Lobby (on a cardboard box near a brick pillar on the right side of the lobby)']
+            },
+            version:'2025-08-20'
+          },
+          {
+            id:'pointhope',
+            name:'Point Hope',
+            breaker:['Engine Room','Crew Quarters'],
+            cursed:{
+              'Haunted Mirror':['Captain’s Cabin (on the third floor of the lighthouse, mounted on the wall or resting on the bed in the captain’s cabin)'],
+              'Music Box':['Galley (on a table in the galley area near the kitchen)'],
+              'Ouija Board':['Cargo Hold (on a crate in the cargo hold on the lower deck)'],
+              'Summoning Circle':['Engine Room (on the floor of the engine room)'],
+              'Tarot Cards':['Main Deck (on a table on the ship’s main deck)'],
+              'Voodoo Doll':['Living Quarters (on a bunk or bench in the crew living quarters)'],
+              'Monkey Paw':['Brig (on a bench or table inside the brig)']
+            },
+            version:'2025-08-20'
+          }
+        ]
+      };
+
+      // Variables for additional features
+      let noEvidenceTests = [];
+      let evidenceDetails = {};
+      let equipmentDetails = {};
+      let cursedDetails = [];
+      let objectivesList = [];
+      let settingsDefinitions = [];
+      let helpText = '';
+      // Translation dictionary for basic interface text
+      const translations = {
+        'French': {
+          'Journal':'Journal',
+          'Maps':'Cartes',
+          'No‑Evidence Guide':'Guide sans preuve',
+          'Challenges':'Défis',
+          'Timers':'Minuteries',
+          'Info':'Infos',
+          'Equipment':'Équipement',
+          'Cursed Items':'Objets maudits',
+          'Objectives':'Objectifs',
+          'Randomizer':'Aléatoire',
+          'Settings':'Paramètres',
+          'Help':'Aide',
+          'About':'À propos'
+        },
+        'Spanish': {
+          'Journal':'Diario',
+          'Maps':'Mapas',
+          'No‑Evidence Guide':'Guía sin pruebas',
+          'Challenges':'Desafíos',
+          'Timers':'Temporizadores',
+          'Info':'Información',
+          'Equipment':'Equipo',
+          'Cursed Items':'Objetos malditos',
+          'Objectives':'Objetivos',
+          'Randomizer':'Aleatorizador',
+          'Settings':'Ajustes',
+          'Help':'Ayuda',
+          'About':'Acerca de'
+        }
+      };
+      const appVersion = '2.0.0';
+
+      // State
+      let data;
+      let darkMode = false;
+      let phoneView = false;
+      let currentGhostIndex = null;
+      let currentMapIndex = null;
+
+      // DOM Elements
+      const ghostContainer = document.getElementById('ghostContainer');
+      const ghostListEl = document.getElementById('ghostList');
+      const mapContainer = document.getElementById('mapContainer');
+      const mapSelectEl = document.getElementById('mapSelect');
+      const mapDetailsEl = document.getElementById('mapDetails');
+      const ghostTabBtn = document.getElementById('ghostTab');
+      const mapTabBtn = document.getElementById('mapTab');
+      const filterBar = document.getElementById('filterBar');
+      const evidenceFilter1 = document.getElementById('evidenceFilter1');
+      const evidenceFilter2 = document.getElementById('evidenceFilter2');
+      const evidenceFilter3 = document.getElementById('evidenceFilter3');
+      const traitFilterSelect = document.getElementById('traitFilter');
+      const searchInput = document.getElementById('searchInput');
+
+      // Overlay elements for ghosts
+      const ghostOverlay = document.getElementById('ghostOverlay');
+      const ghostNameInput = document.getElementById('ghostNameInput');
+      const ghostDescriptionInput = document.getElementById('ghostDescriptionInput');
+      const ghostEvidenceGroup = document.getElementById('ghostEvidenceGroup');
+      const ghostTraitGroup = document.getElementById('ghostTraitGroup');
+      const ghostSaveBtn = document.getElementById('ghostSaveBtn');
+      const ghostCancelBtn = document.getElementById('ghostCancelBtn');
+      const ghostDeleteBtn = document.getElementById('ghostDeleteBtn');
+      const ghostOverlayTitle = document.getElementById('ghostOverlayTitle');
+
+      // Overlay elements for maps
+      const mapOverlay = document.getElementById('mapOverlay');
+      const mapNameInput = document.getElementById('mapNameInput');
+      const mapBreakerInput = document.getElementById('mapBreakerInput');
+      const mapCursedInput = document.getElementById('mapCursedInput');
+      const mapSaveBtn = document.getElementById('mapSaveBtn');
+      const mapCancelBtn = document.getElementById('mapCancelBtn');
+      const mapDeleteBtn = document.getElementById('mapDeleteBtn');
+      const mapOverlayTitle = document.getElementById('mapOverlayTitle');
+
+      // Buttons from toolbar
+      const addGhostBtn = document.getElementById('addGhostBtn');
+      if (addGhostBtn) addGhostBtn.addEventListener('click', () => openGhostEditor(-1));
+      const addMapBtn = document.getElementById('addMapBtn');
+      if (addMapBtn) addMapBtn.addEventListener('click', () => openMapEditor(-1));
+      document.getElementById('saveBtn').addEventListener('click', saveToFile);
+      document.getElementById('loadBtn').addEventListener('click', () => document.getElementById('loadInput').click());
+      document.getElementById('loadInput').addEventListener('change', handleFileLoad);
+      document.getElementById('darkModeBtn').addEventListener('click', toggleDarkMode);
+      document.getElementById('phoneViewBtn').addEventListener('click', togglePhoneView);
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      // Copy data to clipboard button
+      document.getElementById('exportClipboardBtn').addEventListener('click', copyDataToClipboard);
+
+      // Section navigation
+      // Each nav button toggles a view section
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const view = btn.getAttribute('data-view');
+          switchSection(view);
+        });
+      });
+
+      // Overlay button actions
+      ghostCancelBtn.addEventListener('click', closeGhostEditor);
+      ghostSaveBtn.addEventListener('click', saveGhostEdits);
+      ghostDeleteBtn.addEventListener('click', deleteGhost);
+
+      mapCancelBtn.addEventListener('click', closeMapEditor);
+      mapSaveBtn.addEventListener('click', saveMapEdits);
+      mapDeleteBtn.addEventListener('click', deleteMap);
+
+      // Filters: handle multiple evidence dropdowns and trait filter
+      evidenceFilter1.addEventListener('change', buildGhostList);
+      evidenceFilter2.addEventListener('change', buildGhostList);
+      evidenceFilter3.addEventListener('change', buildGhostList);
+      traitFilterSelect.addEventListener('change', () => {
+        // If the blank option (value '') is selected along with other options, clear other selections
+        const blankOpt = traitFilterSelect.options[0];
+        const selectedOpts = Array.from(traitFilterSelect.selectedOptions);
+        if (blankOpt.selected && selectedOpts.length > 1) {
+          // Deselect all options and select only the blank
+          Array.from(traitFilterSelect.options).forEach(opt => opt.selected = false);
+          blankOpt.selected = true;
+        }
+        buildGhostList();
+      });
+      // Debounce search input to improve performance: rebuild list after user stops typing for 200ms
+      let searchDebounce;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => {
+          buildGhostList();
+        }, 200);
+      });
+      // Clear filters
+      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+        evidenceFilter1.value = '';
+        evidenceFilter2.value = '';
+        evidenceFilter3.value = '';
+        Array.from(traitFilterSelect.options).forEach(opt => opt.selected = false);
+        searchInput.value = '';
+        buildGhostList();
+      });
+
+      // Toggle filter bar collapse/expand
+      document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+        const fb = document.getElementById('filterBar');
+        fb.classList.toggle('collapsed');
+      });
+
+      // Initialize
+      loadData();
+      initFilters();
+      initAdditionalData();
+      buildGhostList();
+      buildMapSelect();
+      // Immediately build map details for the first map
+      buildMapDetails();
+      // Build modes page combining difficulty explanations and tools
+      buildModes();
+      buildEquipmentInfo();
+      buildCursedInfo();
+      buildObjectives();
+      buildSettings();
+      buildHelp();
+      updateVersion();
+      // Default to journal view on page load
+      switchSection('journal');
+
+      // Prepare overlay selects with same options as main filters
+      function initOverlayFilters() {
+        const overlayEv = document.getElementById('overlayEvidence');
+        const overlayTr = document.getElementById('overlayTraits');
+        overlayEv.innerHTML = '';
+        overlayTr.innerHTML = '';
+        evidenceList.forEach(ev => {
+          const opt = document.createElement('option');
+          opt.value = ev;
+          opt.textContent = ev;
+          overlayEv.appendChild(opt);
+        });
+        traitList.forEach(tr => {
+          const opt = document.createElement('option');
+          opt.value = tr;
+          opt.textContent = tr;
+          overlayTr.appendChild(opt);
+        });
+      }
+      function buildOverlayGhostList() {
+        const listDiv = document.getElementById('overlayGhostList');
+        listDiv.innerHTML = '';
+        const selectedEv = Array.from(document.getElementById('overlayEvidence').selectedOptions).map(o => o.value);
+        const selectedTr = Array.from(document.getElementById('overlayTraits').selectedOptions).map(o => o.value);
+        data.ghosts.forEach(ghost => {
+          if (selectedEv.length && !selectedEv.every(ev => ghost.evidence.includes(ev))) return;
+          if (selectedTr.length && !selectedTr.every(tr => ghost.traits && ghost.traits.includes(tr))) return;
+          const div = document.createElement('div');
+          div.style.marginBottom = '0.4rem';
+          div.style.fontSize = '0.8rem';
+          const name = document.createElement('strong');
+          name.textContent = ghost.name;
+          div.appendChild(name);
+          const evSpan = document.createElement('span');
+          evSpan.textContent = ' – ' + ghost.evidence.join(', ');
+          div.appendChild(evSpan);
+          listDiv.appendChild(div);
+        });
+      }
+      // overlay event handlers
+      document.getElementById('overlayBtn').addEventListener('click', () => {
+        initOverlayFilters();
+        buildOverlayGhostList();
+        // Apply overlay panel position based on settings each time it's opened
+        applyOverlayPosition();
+        document.getElementById('overlayPanel').style.display = 'block';
+      });
+      document.getElementById('closeOverlayBtn').addEventListener('click', () => {
+        document.getElementById('overlayPanel').style.display = 'none';
+      });
+      document.getElementById('overlayEvidence').addEventListener('change', buildOverlayGhostList);
+      document.getElementById('overlayTraits').addEventListener('change', buildOverlayGhostList);
+
+      /* Load data from localStorage or use default */
+      function loadData() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('phas_data'));
+          if (saved && saved.ghosts && saved.maps) {
+            data = saved;
+          } else {
+            data = JSON.parse(JSON.stringify(defaultData));
+          }
+        } catch (e) {
+          data = JSON.parse(JSON.stringify(defaultData));
+        }
+        // If the saved data is missing newer fields like strengths/weaknesses, merge them from defaultData
+        try {
+          const defaultGhostMap = {};
+          defaultData.ghosts.forEach(g => { defaultGhostMap[g.id] = g; });
+          data.ghosts.forEach(g => {
+            const def = defaultGhostMap[g.id];
+            if (def) {
+              // Merge strengths and weaknesses if missing
+              if (!g.strengths) g.strengths = def.strengths;
+              if (!g.weaknesses) g.weaknesses = def.weaknesses;
+              // Always update the description from the default data to pick up new information (e.g., smudge durations and hunt behaviour)
+              if (def.description && g.description !== def.description) {
+                g.description = def.description;
+              }
+              // Merge new fields (smudgeEffect, huntInfo, sanity)
+              if (def.smudgeEffect && !g.smudgeEffect) {
+                g.smudgeEffect = def.smudgeEffect;
+              }
+              if (def.huntInfo && !g.huntInfo) {
+                g.huntInfo = def.huntInfo;
+              }
+              if (def.sanity && !g.sanity) {
+                g.sanity = def.sanity;
+              }
+            }
+          });
+          // Merge any new default maps not present in saved data
+          const existingMapIds = new Set((data.maps || []).map(m => m.id));
+          defaultData.maps.forEach(m => {
+            if (!existingMapIds.has(m.id)) {
+              if (!data.maps) data.maps = [];
+              data.maps.push(JSON.parse(JSON.stringify(m)));
+            }
+          });
+        } catch(err) {
+          // ignore merge errors
+        }
+        // load theme and phone view preferences
+        darkMode = localStorage.getItem('phas_dark') === 'true';
+        phoneView = localStorage.getItem('phas_phone') === 'true';
+        applyTheme();
+      }
+
+      /* Save data to localStorage */
+      function persistData() {
+        localStorage.setItem('phas_data', JSON.stringify(data));
+        localStorage.setItem('phas_dark', darkMode ? 'true' : 'false');
+        localStorage.setItem('phas_phone', phoneView ? 'true' : 'false');
+      }
+
+      /* Initialize filter options */
+      function initFilters() {
+        // Evidence filter options: populate each dropdown with blank option and evidence list
+        [evidenceFilter1, evidenceFilter2, evidenceFilter3].forEach(sel => {
+          // clear existing
+          sel.innerHTML = '';
+          const blank = document.createElement('option');
+          blank.value = '';
+          blank.textContent = '';
+          sel.appendChild(blank);
+          evidenceList.forEach(ev => {
+            const opt = document.createElement('option');
+            opt.value = ev;
+            opt.textContent = ev;
+            sel.appendChild(opt);
+          });
+        });
+        // Trait filter options (multi-select) including a blank "Any" option
+        traitFilterSelect.innerHTML = '';
+        const blankTr = document.createElement('option');
+        blankTr.value = '';
+        // Provide a visible label for the blank option so users can select "Any/None"
+        blankTr.textContent = '(Any)';
+        blankTr.selected = true; // default selection to allow clearing all traits
+        traitFilterSelect.appendChild(blankTr);
+        traitList.forEach(tr => {
+          const opt = document.createElement('option');
+          opt.value = tr;
+          opt.textContent = tr;
+          traitFilterSelect.appendChild(opt);
+        });
+      }
+
+      /* Initialise additional data used in other views.  This function populates
+       * arrays and objects containing information for the no‑evidence guide,
+       * evidence descriptions, equipment descriptions, cursed possessions and
+       * their commands, optional objectives, settings definitions and help text.
+       */
+      function initAdditionalData() {
+        // 0 evidence guide tests
+        noEvidenceTests = [
+          {ghost:'Banshee', test:'Use a parabolic microphone to listen for a banshee\'s distinctive shriek. During hunts it will only target one player; have different players reveal themselves to see if the ghost ignores them.'},
+          {ghost:'Demon', test:'Demons have a shorter hunt cooldown (20 s) and can hunt very early. Provoke it with a Ouija Board; if it hunts again within 25 s, it\'s likely a Demon.'},
+          {ghost:'Deogen', test:'Deogens know your exact location. Let it chase you: it will sprint when far away and slow dramatically when within about 2.5 m.'},
+          {ghost:'Goryo', test:'Goryos rarely leave their favourite room and will only appear on the D.O.T.S projector through a video camera. If DOTS is only seen on camera, suspect a Goryo.'},
+          {ghost:'Hantu', test:'Hantus are temperature dependent. Turn off the breaker to cool rooms and compare its hunt speed in cold versus warm areas.'},
+          {ghost:'Jinn', test:'Jinns speed up to 2.5 m/s if the fuse box is on and the target is more than 3 m away. Observe if the ghost suddenly speeds up at distance but moves normally when close. Jinns cannot turn off the breaker.'},
+          {ghost:'Mare', test:'Mares dislike light. They cannot turn lights on and will often turn them off. If the ghost frequently shuts off lights or bulbs explode, it may be a Mare.'},
+          {ghost:'Moroi', test:'Moroi curse players via Spirit Box or parabolic mic responses. Cursed players lose sanity faster and the ghost becomes faster at low sanity. If smudging blinds it for 7.5 s, it is a Moroi.'},
+          {ghost:'Myling', test:'Mylings have extremely quiet footsteps and hunt noises. During hunts you can hear its breathing only when it\'s within about 12 m.'},
+          {ghost:'Obake', test:'Obakes leave shapeshifting fingerprints. Check fingerprints multiple times; if the pattern changes or sometimes no prints appear, it may be an Obake.'},
+          {ghost:'Oni', test:'Onis are highly active around players and throw objects more frequently. They are also more visible during hunts. If you experience lots of physical interactions, suspect an Oni.'},
+          {ghost:'Onryo', test:'Onryos are afraid of fire. A flame will prevent hunts but extinguishing flames can trigger one. Count how many candles blow out before a hunt (third blowout forces a hunt).' },
+          {ghost:'Phantom', test:'Phantoms disappear when photographed and stare less often during hunts. Take a photo during a manifestation—if it vanishes without leaving a model behind, it may be a Phantom.'},
+          {ghost:'Poltergeist', test:'Poltergeists can throw multiple objects at once. Place several items in the ghost room; if the ghost throws many simultaneously, it is likely a Poltergeist.'},
+          {ghost:'Raiju', test:'Raijus feed off electronics. Turn on equipment near the ghost; if it hunts earlier (around 65% sanity) and moves at a constant high speed when near electronics, suspect a Raiju.'},
+          {ghost:'Revenant', test:'Revenants crawl slowly (≈1 m/s) when they cannot see you but sprint (≈3 m/s) once they gain line‑of‑sight. Break line‑of‑sight during a hunt to see it slow down rapidly.'},
+          {ghost:'Shade', test:'Shades are shy and rarely manifest when players are nearby. They seldom hunt if a player is in the same room and interactions are scarce. A passive ghost may be a Shade.'},
+          {ghost:'Spirit', test:'Spirits are ordinary but smudging them prevents hunts for 180 seconds (longer than other ghosts). Use smudge sticks and time the next hunt.'},
+          {ghost:'Thaye', test:'Thayes age over time: they start very fast and active but slow down and become passive after several minutes. Observe if the ghost becomes slower and less active over time.'},
+          {ghost:'The Mimic', test:'The Mimic will always show ghost orbs (as a fourth evidence) but has Spirit Box, Fingerprints and Freezing Temperatures. It mimics other ghost behaviours, so inconsistent evidence or behaviours may indicate a Mimic.'},
+          {ghost:'The Twins', test:'The Twins cause interactions in two places simultaneously and have two hunt speeds (one slower, one faster). If you notice events far apart or different footsteps speeds, suspect The Twins.'},
+          {ghost:'Wraith', test:'Wraiths rarely touch the ground and will not leave footprints in salt. Place salt piles—if no footprints appear after it steps, or if it teleports to players, it may be a Wraith.'},
+          {ghost:'Yokai', test:'Yokais are angered by talking. Talking near them can trigger hunts as high as 80% sanity, but during hunts they can only hear voices and electronics within about 2.5 m. Use talking to provoke hunts and test its hearing range.'},
+          {ghost:'Yurei', test:'Yureis drain sanity quickly with their abilities and are repelled by smudge sticks. Smudging their room will cause them to return to it and wander for 90 seconds; use smudge to test.'}
+        ];
+        // Evidence descriptions
+        evidenceDetails = {
+          'EMF Level 5': 'Use an EMF Reader near ghost interactions to detect spikes. EMF Level 5 indicates the ghost has EMF evidence.',
+          'D.O.T.S Projector': 'Place a DOTS projector in the ghost room and look for a ghost silhouette moving through it. You can observe DOTS either in person or through a video camera.',
+          'Ultraviolet': 'Use a UV light or glowstick to reveal fingerprints or footprints left by the ghost on doors, windows, and floors.',
+          'Ghost Orb': 'Set up a video camera in dark rooms to spot floating ghost orbs that indicate Ghost Orb evidence.',
+          'Ghost Writing': 'Place a Ghost Writing Book and wait for the ghost to write a message. The writing only appears while no one is looking.',
+          'Spirit Box': 'Ask questions out loud or in chat near the ghost with the Spirit Box active. Certain ghosts respond with audible voices.',
+          'Freezing Temperatures': 'Look for freezing breath or use a thermometer. Temperatures below 0°C/32°F indicate Freezing Temperatures.'
+        };
+        // Equipment descriptions
+        equipmentDetails = {
+          'EMF Reader': 'Detects electromagnetic fields generated by ghost interactions. EMF Level 5 indicates EMF evidence. Effective range is roughly 1.5–2 metres.',
+          'Spirit Box': 'Allows you to communicate with the ghost by asking questions. Only works if the ghost has Spirit Box evidence and you are in the right room. Effective within 3 metres of the ghost.',
+          'Video Camera': 'Used to spot Ghost Orbs and observe DOTS projections remotely. Place in the ghost room facing an area with movement.',
+          'Thermometer': 'Measures room temperature. Freezing temperatures suggest Freezing evidence. Use to locate the coldest room.',
+          'UV Light': 'Illuminates fingerprints and footprints left by the ghost. Range is about 1 metre when scanning surfaces.',
+          'Ghost Writing Book': 'The ghost may write in this book if it has Ghost Writing evidence. Place in the suspected ghost room and leave it for some time.',
+          'Parabolic Microphone': 'Listens for distant sounds such as ghost whispers and Banshee wails. Can detect sounds up to 30 metres away.',
+        'Smudge Sticks': 'Burn to temporarily prevent hunts and calm the ghost. Smudge sticks prevent hunts for 60 seconds for Demons, 180 seconds for Spirits, and 90 seconds for all other ghosts. Smudging a Yurei will force it back to its favourite room for 90 seconds. During hunts, smudge sticks blind the ghost and reset its line‑of‑sight speed for 5 seconds (7.5 seconds for Moroi).'
+        };
+        // Cursed possessions and commands
+        cursedDetails = [
+          {item:'Ouija Board', commands:[
+            {cmd:'Where are you?', effect:'The ghost answers with its favourite room location.'},
+            {cmd:'Who did you kill?', effect:'The ghost may respond with a name if it has killed anyone.'},
+            {cmd:'Hide and seek', effect:'Begins a cursed hunt after a short countdown.'},
+            {cmd:'Goodbye', effect:'Ends the session safely; failing to say goodbye will break the board and trigger a cursed hunt.'}
+          ]},
+          {item:'Monkey Paw', commands:[
+            {cmd:'I wish to see the ghost', effect:'Triggers a ghost event at the ghost’s current location, locks all exit doors and, after five seconds, starts a cursed hunt. The wisher’s vision is obscured until the hunt ends.'},
+            {cmd:'I wish for activity', effect:'Doubles all ghost activity for two minutes but permanently breaks the fuse box and locks all exit doors for two minutes.'},
+            {cmd:'I wish to trap the ghost', effect:'Teleports the ghost to its favourite room and locks all connected doors for one minute, preventing hunts or roaming. Afterwards the ghost immediately starts a hunt.'},
+            {cmd:'I wish for sanity', effect:'Sets everyone’s sanity to 50% and increases passive sanity drain for the rest of the contract; also changes the ghost’s favourite room.'},
+            {cmd:'I wish to be safe', effect:'Unblocks the nearest hiding spot but shatters the lights in the wisher’s current room. For the remainder of the contract the ghost can hear the wisher and sense their electronics from anywhere.'},
+            {cmd:'I wish to leave', effect:'Unlocks all exit doors, even during hunts. The wisher’s speed and vision are reduced for a few seconds and then return to normal.'},
+            {cmd:'I wish for life', effect:'Revives a dead teammate but has a 50% chance of killing the wisher.'},
+            {cmd:'I wish for knowledge', effect:'Removes one incorrect piece of evidence and its associated ghost types from the journal, but teleports the ghost to the wisher and starts a cursed hunt. The wisher’s vision is obscured and hearing muffled until the end of the contract.'},
+            {cmd:'I wish for clear skies', effect:'Changes the weather to clear skies. All players are temporarily blinded while the weather changes and the wisher loses 25% sanity.'},
+            {cmd:'I wish for fog', effect:'Changes the weather to fog. All players are temporarily blinded while the weather changes and the wisher loses 25% sanity.'},
+            {cmd:'I wish for rain', effect:'Changes the weather to rain (light or heavy). All players are temporarily blinded during the change and the wisher loses 25% sanity.'},
+            {cmd:'I wish for snow', effect:'Changes the weather to snow. All players are temporarily blinded during the change and the wisher loses 25% sanity.'},
+            {cmd:'I wish for sunrise', effect:'Changes the weather to sunrise. All players are temporarily blinded during the change and the wisher loses 25% sanity.'},
+            {cmd:'I wish for anything', effect:'Grants a random unused wish from the above list.'}
+          ]},
+          {item:'Haunted Mirror', commands:[
+            {cmd:'Use', effect:'Shows you the ghost’s favourite room at the cost of rapid sanity drain. Overuse may cause a cursed hunt.'}
+          ]},
+          {item:'Music Box', commands:[
+            {cmd:'Use', effect:'Plays a lullaby that draws the ghost towards it. When the ghost approaches, it triggers a ghost event and then immediately begins a hunt.'}
+          ]},
+          {item:'Summoning Circle', commands:[
+            {cmd:'Light the candles', effect:'Lighting all five candles forces the ghost to appear inside the circle and then immediately begins a cursed hunt.'}
+          ]},
+          {item:'Tarot Cards', commands:[
+            // Each tarot card drawn produces a specific effect.
+            {cmd:'The Sun', effect:'Restores sanity to 100% for the drawer and raises the team’s average sanity.'},
+            {cmd:'The Moon', effect:'Drops sanity to 0% for the drawer and lowers the team’s average sanity.'},
+            {cmd:'Wheel of Fortune (Green)', effect:'Gives +25% sanity when drawn with a green glow.'},
+            {cmd:'Wheel of Fortune (Red)', effect:'Takes -25% sanity when drawn with a red glow.'},
+            {cmd:'The Devil', effect:'Triggers a ghost event without initiating a hunt.'},
+            {cmd:'The Tower', effect:'Forces an interaction such as a door touch, throw or EMF spike.'},
+            {cmd:'The Hermit', effect:'Teleports the ghost back to its favourite room and temporarily traps it there.'},
+            {cmd:'The High Priestess', effect:'Revives a dead teammate. If no one is dead, reserves a revive for the next death.'},
+            {cmd:'The Hanged Man', effect:'Instantly kills the drawer. Rare; may be replaced by The Fool in some cases.'},
+            {cmd:'Death', effect:'Starts a cursed hunt immediately.'},
+            {cmd:'The Fool', effect:'Appears as another card but has no effect. Very common during hunts.'}
+          ]}
+        ];
+        // Optional objectives
+        objectivesList = [
+          'Detect a ghost’s presence with a motion sensor',
+          'Capture a photo of the ghost',
+          'Prevent the ghost from hunting with a crucifix',
+          'Get the ghost to walk through salt',
+          'Detect paranormal sound with a parabolic microphone',
+          'Find evidence of the paranormal with an EMF reader',
+          'Use smudge sticks while the ghost is chasing someone'
+        ];
+        // Settings definitions (various options for customisation)
+        settingsDefinitions = [
+          {key:'fontTheme', label:'Font theme', type:'select', options:['Default','Special Elite','Creepster','Nosifer','Eater'], default:'Default'},
+          {key:'accentColor', label:'Accent colour', type:'color', default:'#0a63b0'},
+          {key:'darkModePref', label:'Dark mode by default', type:'boolean', default:false},
+          {key:'showDescriptions', label:'Show ghost descriptions', type:'boolean', default:true},
+          {key:'showEvidenceTags', label:'Show evidence tags', type:'boolean', default:true},
+          {key:'showTraitTags', label:'Show trait tags', type:'boolean', default:true},
+          {key:'showGhostCount', label:'Show remaining ghost count', type:'boolean', default:true},
+          {key:'layoutGrid', label:'Use grid layout (off = list)', type:'boolean', default:true},
+          {key:'showMapImages', label:'Show map images', type:'boolean', default:false},
+          /* Timers are always visible on the Journal page; this setting has been removed to avoid duplication. */
+          /* The Challenges and No‑Evidence tabs have been merged into the Modes page, so these toggles are unused. */
+          {key:'language', label:'Language', type:'select', options:['English','French','Spanish'], default:'English'},
+          {key:'colorBlind', label:'Color‑blind mode', type:'boolean', default:false},
+          {key:'fontSize', label:'Font size', type:'select', options:['Small','Normal','Large'], default:'Normal'},
+          {key:'roundedCorners', label:'Rounded card corners', type:'boolean', default:true},
+          {key:'animationSpeed', label:'Animation speed', type:'range', min:0.5, max:2, step:0.1, default:1},
+          {key:'highContrast', label:'High contrast mode', type:'boolean', default:false},
+          {key:'autoSave', label:'Auto‑save edits', type:'boolean', default:true},
+          {key:'enableRandomizer', label:'Enable randomizer tab', type:'boolean', default:true},
+          {key:'difficultyMode', label:'Difficulty Mode', type:'select', options:['Normal','Nightmare','Insanity'], default:'Normal'}
+        ,
+        // Additional customisation options for card appearance, layout and overlay position
+        {key:'cardBackground', label:'Card background colour', type:'color', default:'#ffffff'},
+        {key:'layoutDensity', label:'Layout density', type:'select', options:['Compact','Cozy','Comfortable'], default:'Cozy'},
+        {key:'overlayPosition', label:'Overlay panel position', type:'select', options:['Top right','Top left','Bottom right','Bottom left'], default:'Top right'}
+        ];
+        // Help text (HTML) describing how to use the app
+        helpText = '' +
+          '<p><strong>Welcome to the Phasmophobia Helper!</strong> This comprehensive tool helps you track and manage everything you need for ghost hunting.</p>' +
+          '<p>Use the navigation bar at the top to switch between the different sections of the app.</p>' +
+          '<p><strong>Journal:</strong> Filter ghosts by selecting up to three evidences and multiple traits (select “(Any)” to reset traits). The search box filters by ghost name and the remaining ghost count updates automatically. Click a ghost card to expand details or edit its data.</p>' +
+          '<p><strong>Maps:</strong> Choose a map from the dropdown to see breaker locations and cursed possession spawns. Each map shows the date when the locations were last verified.</p>' +
+          '<p><strong>Modes:</strong> Read about Zero Evidence, Nightmare, Insanity and Blood Moon difficulties, and access the Custom Difficulty Builder and weekly challenge input. The Blood Moon toggle reveals tools such as a sanity calculator and footstep tracker for more precise investigations.</p>' +
+          '<p><strong>Mini Timers:</strong> In the Journal page, small Smudge, Hunt and Cooldown timers sit at the top right so you can track durations during a game.</p>' +
+          '<p><strong>Equipment:</strong> Learn about your investigative tools and their effective ranges so you can use them efficiently.</p>' +
+          '<p><strong>Cursed Items:</strong> View a list of cursed possessions along with commands and the effects of each command.</p>' +
+          '<p><strong>Objectives:</strong> Tick off optional objectives as you complete them; your progress is saved automatically.</p>' +
+          '<p><strong>Randomizer:</strong> Generate a random ghost or map for a fun twist.</p>' +
+          '<p><strong>Settings:</strong> Customise almost everything: choose your preferred font theme (Default, Special&nbsp;Elite, Creepster, Nosifer or Eater), set accent colours, layout style, language, colour‑blind palette, high contrast, font size, animation speed, card rounding, show/hide various sections, auto save, and even select your preferred difficulty mode (Normal, Nightmare, Insanity). These settings are saved to your browser. Dark Mode and Phone View can also be toggled from the toolbar.</p>' +
+          '<p><strong>Overlay:</strong> If enabled in settings, use a compact overlay to see the ghost list and filters in a small floating window on top of the page—useful when playing in windowed mode.</p>' +
+          '<p><strong>Save &amp; Load:</strong> You can export all your ghosts, maps and settings as a JSON file and reload them later. The Print button produces a clean, printer‑friendly version of the current view.</p>';
+      }
+
+      /* Apply theme and phone view classes */
+      function applyTheme() {
+        document.body.classList.toggle('dark', darkMode);
+        document.body.classList.toggle('phone', phoneView);
+      }
+
+      /* Switch to a specific view/section */
+      function switchSection(view) {
+        // hide all view sections
+        document.querySelectorAll('.view-section').forEach(sec => {
+          sec.style.display = 'none';
+        });
+        // remove active from all nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.remove('active');
+        });
+        // show selected section
+        const sec = document.querySelector(`.view-section[data-section="${view}"]`);
+        if (sec) {
+          sec.style.display = 'block';
+        }
+        // highlight nav button
+        const navBtn = document.querySelector(`.nav-btn[data-view="${view}"]`);
+        if (navBtn) {
+          navBtn.classList.add('active');
+        }
+        // show/hide filter bar depending on section
+        if (view === 'journal') {
+          filterBar.style.display = 'flex';
+        } else {
+          filterBar.style.display = 'none';
+        }
+        // call map details builder when opening maps
+        if (view === 'maps') {
+          buildMapDetails();
+        }
+      }
+
+      /* Build the ghost list based on filters */
+      function buildGhostList() {
+        ghostListEl.innerHTML = '';
+        // Load settings
+        const settings = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+        // adjust layout
+        const layoutGrid = settings.layoutGrid !== undefined ? settings.layoutGrid : true;
+        if (!layoutGrid) {
+          ghostListEl.classList.add('list-layout');
+        } else {
+          ghostListEl.classList.remove('list-layout');
+        }
+        // selected filters
+        const evVals = [evidenceFilter1.value, evidenceFilter2.value, evidenceFilter3.value];
+        const selectedEvidence = evVals.filter(v => v && v.trim() !== '');
+        // remove duplicates from evidence selection
+        const uniqueEvidence = Array.from(new Set(selectedEvidence));
+        const selectedTraits = Array.from(traitFilterSelect.selectedOptions).map(o => o.value).filter(tr => tr && tr.trim() !== '');
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        let count = 0;
+        // container for ghost count
+        let countEl;
+        // Use a DocumentFragment for improved rendering performance
+        const frag = document.createDocumentFragment();
+        if (settings.showGhostCount || settings.showGhostCount === undefined) {
+          countEl = document.createElement('p');
+          countEl.style.fontWeight = '600';
+          frag.appendChild(countEl);
+        }
+        data.ghosts.forEach((ghost, index) => {
+          // Filter by evidence: all selected evidence must be present. For The Mimic, treat Ghost Orb as additional hidden evidence.
+          let ghostEvidences = ghost.evidence.slice();
+          if (ghost.id === 'mimic' && !ghostEvidences.includes('Ghost Orb')) {
+            ghostEvidences.push('Ghost Orb');
+          }
+          if (uniqueEvidence.length && !uniqueEvidence.every(ev => ghostEvidences.includes(ev))) return;
+          // Filter by traits: all selected traits must be present
+          if (selectedTraits.length && !selectedTraits.every(tr => ghost.traits && ghost.traits.includes(tr))) return;
+          // Filter by search
+          if (searchTerm && !ghost.name.toLowerCase().includes(searchTerm)) return;
+          count++;
+          // Create card
+          const card = document.createElement('div');
+          card.className = 'ghost-card';
+          // Header with name and toggle
+          const headerDiv = document.createElement('div');
+          headerDiv.style.display = 'flex';
+          headerDiv.style.justifyContent = 'space-between';
+          headerDiv.style.alignItems = 'center';
+          const nameEl = document.createElement('h4');
+          nameEl.textContent = ghost.name;
+          headerDiv.appendChild(nameEl);
+          const toggleBtn = document.createElement('button');
+          toggleBtn.textContent = '▼';
+          toggleBtn.style.fontSize = '0.8rem';
+          toggleBtn.style.border = '1px solid var(--toolbar-border)';
+          toggleBtn.style.background = 'var(--toolbar-button-bg)';
+          toggleBtn.style.color = 'var(--text)';
+          toggleBtn.style.borderRadius = '4px';
+          toggleBtn.style.cursor = 'pointer';
+          // rotate arrow when open
+          toggleBtn.dataset.open = 'false';
+          headerDiv.appendChild(toggleBtn);
+          card.appendChild(headerDiv);
+          // evidence tags
+          const evDiv = document.createElement('div');
+          evDiv.className = 'evidence-tags';
+          ghost.evidence.forEach(ev => {
+            const span = document.createElement('span');
+            span.className = 'tag';
+            span.textContent = ev;
+            evDiv.appendChild(span);
+          });
+          // trait tags
+          const trDiv = document.createElement('div');
+          trDiv.className = 'trait-tags';
+          if (ghost.traits && ghost.traits.length) {
+            ghost.traits.forEach(tr => {
+              const span = document.createElement('span');
+              span.className = 'tag';
+              span.textContent = tr;
+              trDiv.appendChild(span);
+            });
+          }
+          // hide tags if disabled in settings
+          if (settings.showEvidenceTags === false) {
+            evDiv.style.display = 'none';
+          }
+          if (settings.showTraitTags === false) {
+            trDiv.style.display = 'none';
+          }
+          card.appendChild(evDiv);
+          card.appendChild(trDiv);
+          // Details section
+          const detailsDiv = document.createElement('div');
+          detailsDiv.className = 'ghost-details';
+          detailsDiv.style.display = 'none';
+          detailsDiv.style.fontSize = '0.8rem';
+          detailsDiv.style.marginTop = '0.4rem';
+          // Evidence list
+          const evP = document.createElement('p');
+          evP.innerHTML = '<strong>Evidence:</strong> ' + ghost.evidence.join(', ');
+          detailsDiv.appendChild(evP);
+          // Combine traits and strengths
+          const combinedTraits = [];
+          if (ghost.traits && ghost.traits.length) combinedTraits.push(...ghost.traits);
+          if (ghost.strengths && ghost.strengths.length) combinedTraits.push(...ghost.strengths);
+          const uniqueCombined = Array.from(new Set(combinedTraits));
+          const trP = document.createElement('p');
+          trP.innerHTML = '<strong>Traits/Strengths:</strong> ' + (uniqueCombined.length ? uniqueCombined.join(', ') : 'None');
+          detailsDiv.appendChild(trP);
+          // Weaknesses
+          if (ghost.weaknesses && ghost.weaknesses.length) {
+            const wkP = document.createElement('p');
+            wkP.innerHTML = '<strong>Weaknesses:</strong> ' + ghost.weaknesses.join(', ');
+            detailsDiv.appendChild(wkP);
+          }
+          // Description
+          if (ghost.description && (settings.showDescriptions !== false)) {
+            const dP = document.createElement('p');
+            dP.innerHTML = '<strong>Description:</strong> ' + ghost.description;
+            detailsDiv.appendChild(dP);
+          }
+          // Smudge effect
+          if (ghost.smudgeEffect) {
+            const smP = document.createElement('p');
+            smP.innerHTML = '<strong>Smudge Effect:</strong> ' + ghost.smudgeEffect;
+            detailsDiv.appendChild(smP);
+          }
+          // Hunt information
+          if (ghost.huntInfo) {
+            const hP = document.createElement('p');
+            hP.innerHTML = '<strong>Hunt Info:</strong> ' + ghost.huntInfo;
+            detailsDiv.appendChild(hP);
+          }
+          // Sanity threshold
+          if (ghost.sanity) {
+            const saP = document.createElement('p');
+            saP.innerHTML = '<strong>Hunt Sanity Threshold:</strong> ' + ghost.sanity;
+            detailsDiv.appendChild(saP);
+          }
+          // Edit button inside details
+          const editBtn = document.createElement('button');
+          editBtn.className = 'ghost-edit-btn';
+          editBtn.style.position = 'relative';
+          editBtn.style.marginTop = '0.4rem';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openGhostEditor(index);
+          });
+          detailsDiv.appendChild(editBtn);
+          card.appendChild(detailsDiv);
+          // Toggle details on click
+          toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = toggleBtn.dataset.open === 'true';
+            if (open) {
+              detailsDiv.style.display = 'none';
+              toggleBtn.textContent = '▼';
+              toggleBtn.dataset.open = 'false';
+            } else {
+              detailsDiv.style.display = 'block';
+              toggleBtn.textContent = '▲';
+              toggleBtn.dataset.open = 'true';
+            }
+          });
+          // clicking card (not the edit button) toggles as well
+          card.addEventListener('click', (e) => {
+            // prevent toggling if clicked on edit or toggle
+            if (e.target === editBtn || e.target === toggleBtn) return;
+            const open = toggleBtn.dataset.open === 'true';
+            if (open) {
+              detailsDiv.style.display = 'none';
+              toggleBtn.textContent = '▼';
+              toggleBtn.dataset.open = 'false';
+            } else {
+              detailsDiv.style.display = 'block';
+              toggleBtn.textContent = '▲';
+              toggleBtn.dataset.open = 'true';
+            }
+          });
+          frag.appendChild(card);
+        });
+        // After building all cards, append them to the list container
+        ghostListEl.appendChild(frag);
+        if (countEl) {
+          countEl.textContent = 'Remaining ghosts: ' + count;
+        }
+      }
+
+      /* Build the map selection dropdown */
+      function buildMapSelect() {
+        mapSelectEl.innerHTML = '';
+        data.maps.forEach((mp, index) => {
+          const opt = document.createElement('option');
+          opt.value = index;
+          opt.textContent = mp.name;
+          mapSelectEl.appendChild(opt);
+        });
+        mapSelectEl.addEventListener('change', buildMapDetails);
+        // set initial selection
+        mapSelectEl.value = 0;
+      }
+
+      /* Build details for selected map */
+      function buildMapDetails() {
+        const idx = parseInt(mapSelectEl.value || 0);
+        const mp = data.maps[idx];
+        currentMapIndex = idx;
+        mapDetailsEl.innerHTML = '';
+        if (!mp) return;
+        const title = document.createElement('h4');
+        title.textContent = mp.name + ' (as of ' + (mp.version || 'N/A') + ')';
+        mapDetailsEl.appendChild(title);
+        // breaker spawns
+        const breakerTitle = document.createElement('h5');
+        breakerTitle.textContent = 'Breaker Locations:';
+        mapDetailsEl.appendChild(breakerTitle);
+        const breakerList = document.createElement('ul');
+        if (mp.breaker && mp.breaker.length) {
+          mp.breaker.forEach(loc => {
+            const li = document.createElement('li');
+            li.textContent = loc;
+            breakerList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement('li');
+          li.textContent = 'No data';
+          breakerList.appendChild(li);
+        }
+        mapDetailsEl.appendChild(breakerList);
+        // cursed items
+        const cursedTitle = document.createElement('h5');
+        cursedTitle.textContent = 'Cursed Possessions:';
+        mapDetailsEl.appendChild(cursedTitle);
+        const cursedList = document.createElement('ul');
+        if (mp.cursed) {
+          Object.keys(mp.cursed).forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item + ': ' + mp.cursed[item].join(', ');
+            cursedList.appendChild(li);
+          });
+        } else {
+          const li = document.createElement('li');
+          li.textContent = 'No data';
+          cursedList.appendChild(li);
+        }
+        mapDetailsEl.appendChild(cursedList);
+        // edit button for map
+        const editBtn = document.createElement('button');
+        editBtn.textContent = 'Edit Map';
+        editBtn.addEventListener('click', () => openMapEditor(idx));
+        mapDetailsEl.appendChild(editBtn);
+      }
+
+      /* Toggle dark mode */
+      function toggleDarkMode() {
+        darkMode = !darkMode;
+        applyTheme();
+        persistData();
+        // also store preference in settings
+        const settingsObj = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+        settingsObj.darkModePref = darkMode;
+        localStorage.setItem('phas_settings', JSON.stringify(settingsObj));
+        applySettings();
+      }
+
+      /* Toggle phone view */
+      function togglePhoneView() {
+        phoneView = !phoneView;
+        applyTheme();
+        persistData();
+      }
+
+      /* Save dataset to file as JSON */
+      function saveToFile() {
+        persistData();
+        const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+        const url = URL.createObjectURL(blob);
+        const link = document.getElementById('saveDataLink');
+        link.href = url;
+        link.download = 'phasmophobia_data.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        // Show toast notification
+        showToast('Data exported to file.');
+      }
+
+      /* Handle file load */
+      function handleFileLoad(evt) {
+        const file = evt.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const obj = JSON.parse(e.target.result);
+            if (obj.ghosts && obj.maps) {
+              data = obj;
+              buildGhostList();
+              buildMapSelect();
+              buildMapDetails();
+              persistData();
+              showToast('Data loaded successfully.');
+            } else {
+              showToast('Invalid data format.');
+            }
+          } catch (err) {
+            showToast('Failed to parse JSON.');
+          }
+        };
+        reader.readAsText(file);
+        // reset input so same file can be loaded again if needed
+        evt.target.value = '';
+      }
+
+      /* Copy dataset to clipboard */
+      function copyDataToClipboard() {
+        try {
+          persistData();
+          const jsonStr = JSON.stringify(data, null, 2);
+          navigator.clipboard.writeText(jsonStr).then(() => {
+            showToast('Data copied to clipboard.');
+          }).catch(() => {
+            showToast('Failed to copy data to clipboard.');
+          });
+        } catch (err) {
+          showToast('Clipboard copy not supported.');
+        }
+      }
+
+      /* Display a toast notification with a message */
+      function showToast(msg) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.textContent = msg;
+        toast.style.background = 'var(--accent)';
+        toast.style.color = '#fff';
+        toast.style.padding = '0.5rem 1rem';
+        toast.style.borderRadius = '4px';
+        toast.style.marginTop = '0.5rem';
+        toast.style.boxShadow = '0 2px 6px rgba(0,0,0,0.3)';
+        toast.style.fontSize = '0.85rem';
+        container.appendChild(toast);
+        // Fade out after 3 seconds
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.5s';
+          toast.style.opacity = '0';
+          setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 500);
+        }, 3000);
+      }
+
+      /* Apply overlay panel position from saved settings */
+      function applyOverlayPosition() {
+        const savedSettings = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+        const pos = savedSettings.overlayPosition || 'Top right';
+        const panel = document.getElementById('overlayPanel');
+        if (!panel) return;
+        // Remove existing positioning
+        panel.style.removeProperty('top');
+        panel.style.removeProperty('bottom');
+        panel.style.removeProperty('left');
+        panel.style.removeProperty('right');
+        const offset = '20px';
+        switch (pos) {
+          case 'Top left':
+            panel.style.top = offset;
+            panel.style.left = offset;
+            break;
+          case 'Bottom right':
+            panel.style.bottom = offset;
+            panel.style.right = offset;
+            break;
+          case 'Bottom left':
+            panel.style.bottom = offset;
+            panel.style.left = offset;
+            break;
+          default:
+            // Top right
+            panel.style.top = offset;
+            panel.style.right = offset;
+            break;
+        }
+      }
+
+      /* Open ghost editor; index -1 for new ghost */
+      function openGhostEditor(index) {
+        currentGhostIndex = index;
+        // populate evidence checkboxes
+        ghostEvidenceGroup.innerHTML = '';
+        evidenceList.forEach(ev => {
+          const id = 'ghostEv_' + ev.replace(/\s+/g,'_');
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = ev;
+          checkbox.id = id;
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(ev));
+          ghostEvidenceGroup.appendChild(label);
+        });
+        // populate traits checkboxes
+        ghostTraitGroup.innerHTML = '';
+        traitList.forEach(tr => {
+          const id = 'ghostTr_' + tr.replace(/\s+/g,'_');
+          const label = document.createElement('label');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = tr;
+          checkbox.id = id;
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(tr));
+          ghostTraitGroup.appendChild(label);
+        });
+        if (index >= 0) {
+          // editing existing ghost
+          const ghost = data.ghosts[index];
+          ghostOverlayTitle.textContent = 'Edit Ghost';
+          ghostNameInput.value = ghost.name;
+          ghostDescriptionInput.value = ghost.description || '';
+          // set evidence checkboxes
+          ghost.evidence.forEach(ev => {
+            const cb = ghostEvidenceGroup.querySelector('input[value="'+ev+'"]');
+            if (cb) cb.checked = true;
+          });
+          if (ghost.traits) ghost.traits.forEach(tr => {
+            const cb = ghostTraitGroup.querySelector('input[value="'+tr+'"]');
+            if (cb) cb.checked = true;
+          });
+          ghostDeleteBtn.style.display = 'inline-block';
+        } else {
+          // new ghost
+          ghostOverlayTitle.textContent = 'Add Ghost';
+          ghostNameInput.value = '';
+          ghostDescriptionInput.value = '';
+          ghostDeleteBtn.style.display = 'none';
+        }
+        ghostOverlay.style.display = 'flex';
+      }
+
+      /* Close ghost editor without saving */
+      function closeGhostEditor() {
+        ghostOverlay.style.display = 'none';
+      }
+
+      /* Save edits to ghost */
+      function saveGhostEdits() {
+        const name = ghostNameInput.value.trim();
+        if (!name) {
+          alert('Ghost must have a name.');
+          return;
+        }
+        const selectedEvidence = Array.from(ghostEvidenceGroup.querySelectorAll('input:checked')).map(cb => cb.value);
+        if (selectedEvidence.length === 0) {
+          alert('Please select at least one evidence.');
+          return;
+        }
+        const selectedTraits = Array.from(ghostTraitGroup.querySelectorAll('input:checked')).map(cb => cb.value);
+        const description = ghostDescriptionInput.value.trim();
+        if (currentGhostIndex >= 0) {
+          // update existing
+          data.ghosts[currentGhostIndex].name = name;
+          data.ghosts[currentGhostIndex].evidence = selectedEvidence;
+          data.ghosts[currentGhostIndex].traits = selectedTraits;
+          data.ghosts[currentGhostIndex].description = description;
+        } else {
+          // add new ghost
+          const id = name.toLowerCase().replace(/[^a-z0-9]/g,'_');
+          data.ghosts.push({id, name, evidence: selectedEvidence, traits: selectedTraits, description});
+        }
+        persistData();
+        buildGhostList();
+        ghostOverlay.style.display = 'none';
+      }
+
+      /* Delete a ghost */
+      function deleteGhost() {
+        if (currentGhostIndex >= 0) {
+          if (confirm('Delete this ghost?')) {
+            data.ghosts.splice(currentGhostIndex, 1);
+            persistData();
+            buildGhostList();
+            ghostOverlay.style.display = 'none';
+          }
+        }
+      }
+
+      /* Open map editor; index -1 for new */
+      function openMapEditor(index) {
+        currentMapIndex = index;
+        if (index >= 0) {
+          const mp = data.maps[index];
+          mapOverlayTitle.textContent = 'Edit Map';
+          mapNameInput.value = mp.name;
+          mapBreakerInput.value = (mp.breaker || []).join(', ');
+          // convert cursed items to string item:locations; (semi-colon separated by ;). Each item -> item: loc1|loc2 ??? We'll use comma for lists inside parentheses but walkway.
+          const cursedStr = mp.cursed ? Object.keys(mp.cursed).map(item => item + ':' + mp.cursed[item].join('/')).join(', ') : '';
+          mapCursedInput.value = cursedStr;
+          mapDeleteBtn.style.display = 'inline-block';
+        } else {
+          mapOverlayTitle.textContent = 'Add Map';
+          mapNameInput.value = '';
+          mapBreakerInput.value = '';
+          mapCursedInput.value = '';
+          mapDeleteBtn.style.display = 'none';
+        }
+        mapOverlay.style.display = 'flex';
+      }
+
+      /* Close map editor */
+      function closeMapEditor() {
+        mapOverlay.style.display = 'none';
+      }
+
+      /* Save edits to map */
+      function saveMapEdits() {
+        const name = mapNameInput.value.trim();
+        if (!name) {
+          alert('Map must have a name.');
+          return;
+        }
+        const breakerStr = mapBreakerInput.value.trim();
+        const breaker = breakerStr ? breakerStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+        const cursedStr = mapCursedInput.value.trim();
+        const cursed = {};
+        if (cursedStr) {
+          // expected format: Item:loc1/loc2, Item2:locA/locB
+          cursedStr.split(',').forEach(segment => {
+            const parts = segment.split(':');
+            if (parts.length === 2) {
+              const key = parts[0].trim();
+              const locs = parts[1].split('/').map(l => l.trim()).filter(Boolean);
+              cursed[key] = locs;
+            }
+          });
+        }
+        const version = new Date().toISOString().substring(0,10);
+        if (currentMapIndex >= 0) {
+          data.maps[currentMapIndex].name = name;
+          data.maps[currentMapIndex].breaker = breaker;
+          data.maps[currentMapIndex].cursed = cursed;
+          data.maps[currentMapIndex].version = version;
+        } else {
+          const id = name.toLowerCase().replace(/[^a-z0-9]/g,'_');
+          data.maps.push({id, name, breaker, cursed, version});
+        }
+        persistData();
+        buildMapSelect();
+        buildMapDetails();
+        mapOverlay.style.display = 'none';
+      }
+
+      /* Delete a map */
+      function deleteMap() {
+        if (currentMapIndex >= 0) {
+          if (confirm('Delete this map?')) {
+            data.maps.splice(currentMapIndex, 1);
+            persistData();
+            buildMapSelect();
+            buildMapDetails();
+            mapOverlay.style.display = 'none';
+          }
+        }
+      }
+
+      /* Build the No‑Evidence guide list */
+      function buildNoEvidence() {
+        const container = document.getElementById('noEvidenceList');
+        container.innerHTML = '';
+        noEvidenceTests.forEach(item => {
+          const div = document.createElement('div');
+          div.style.marginBottom = '0.5rem';
+          const ghostName = document.createElement('strong');
+          ghostName.textContent = item.ghost + ': ';
+          const descr = document.createElement('span');
+          descr.textContent = item.test;
+          div.appendChild(ghostName);
+          div.appendChild(descr);
+          container.appendChild(div);
+        });
+      }
+
+      /* Build the Modes page, combining difficulty explanations and tools */
+      function buildModes() {
+        const container = document.getElementById('modesView');
+        if (!container) return;
+        // Populate no‑evidence tests in the Zero Evidence section
+        const noList = document.getElementById('modesNoEvidenceList');
+        if (noList) {
+          noList.innerHTML = '';
+          noEvidenceTests.forEach(item => {
+            const div = document.createElement('div');
+            div.style.marginBottom = '0.4rem';
+            const gName = document.createElement('strong');
+            gName.textContent = item.ghost + ': ';
+            const test = document.createElement('span');
+            test.textContent = item.test;
+            div.appendChild(gName);
+            div.appendChild(test);
+            noList.appendChild(div);
+          });
+        }
+        // Show or hide blood moon info and tools based on saved preference
+        const savedBlood = localStorage.getItem('phas_bloodmoon');
+        const bmToggle = document.getElementById('bloodMoonToggle');
+        const bmInfo = document.getElementById('bloodMoonInfo');
+        const bmTools = document.getElementById('bloodMoonTools');
+        if (bmToggle) {
+          if (savedBlood === 'true') {
+            bmToggle.checked = true;
+            if (bmInfo) bmInfo.style.display = 'block';
+            if (bmTools) bmTools.style.display = 'block';
+          } else {
+            bmToggle.checked = false;
+            if (bmInfo) bmInfo.style.display = 'none';
+            if (bmTools) bmTools.style.display = 'none';
+          }
+        }
+        // Load saved weekly challenge
+        const savedChal = localStorage.getItem('phas_weekly');
+        const chalInput = document.getElementById('weeklyChallengeInput');
+        if (chalInput && savedChal) {
+          chalInput.value = savedChal;
+        }
+      }
+
+      /* Build evidence information */
+      function buildEvidenceInfo() {
+        const evidenceContainer = document.getElementById('evidenceInfo');
+        evidenceContainer.innerHTML = '';
+        Object.keys(evidenceDetails).forEach(ev => {
+          const section = document.createElement('div');
+          section.style.marginBottom = '0.8rem';
+          const title = document.createElement('h4');
+          title.textContent = ev;
+          const para = document.createElement('p');
+          para.textContent = evidenceDetails[ev];
+          section.appendChild(title);
+          section.appendChild(para);
+          evidenceContainer.appendChild(section);
+        });
+        // also populate ghost info list using descriptions from data.ghosts
+        const ghostInfoContainer = document.getElementById('ghostInfo');
+        ghostInfoContainer.innerHTML = '';
+        data.ghosts.forEach(ghost => {
+          const sec = document.createElement('div');
+          sec.style.marginBottom = '0.8rem';
+          const title = document.createElement('h4');
+          title.textContent = ghost.name;
+          const evidenceListEl = document.createElement('p');
+          evidenceListEl.innerHTML = '<strong>Evidence:</strong> ' + ghost.evidence.join(', ');
+          const traitEl = document.createElement('p');
+          traitEl.innerHTML = '<strong>Traits:</strong> ' + (ghost.traits && ghost.traits.length ? ghost.traits.join(', ') : 'None');
+          const strengthsEl = document.createElement('p');
+          if (ghost.strengths && ghost.strengths.length) {
+            strengthsEl.innerHTML = '<strong>Strengths:</strong> ' + ghost.strengths.join(', ');
+          }
+          const weaknessesEl = document.createElement('p');
+          if (ghost.weaknesses && ghost.weaknesses.length) {
+            weaknessesEl.innerHTML = '<strong>Weaknesses:</strong> ' + ghost.weaknesses.join(', ');
+          }
+          const desc = document.createElement('p');
+          desc.textContent = ghost.description || '';
+          sec.appendChild(title);
+          sec.appendChild(evidenceListEl);
+          sec.appendChild(traitEl);
+          if (ghost.strengths && ghost.strengths.length) sec.appendChild(strengthsEl);
+          if (ghost.weaknesses && ghost.weaknesses.length) sec.appendChild(weaknessesEl);
+          sec.appendChild(desc);
+          ghostInfoContainer.appendChild(sec);
+        });
+      }
+
+      /* Build equipment information list */
+      function buildEquipmentInfo() {
+        const equipmentContainer = document.getElementById('equipmentInfo');
+        equipmentContainer.innerHTML = '';
+        Object.keys(equipmentDetails).forEach(item => {
+          const sec = document.createElement('div');
+          sec.style.marginBottom = '0.8rem';
+          const title = document.createElement('h4');
+          title.textContent = item;
+          const para = document.createElement('p');
+          para.textContent = equipmentDetails[item];
+          sec.appendChild(title);
+          sec.appendChild(para);
+          equipmentContainer.appendChild(sec);
+        });
+      }
+
+      /* Build cursed items and commands */
+      function buildCursedInfo() {
+        const cursedContainer = document.getElementById('cursedInfo');
+        cursedContainer.innerHTML = '';
+        cursedDetails.forEach(entry => {
+          const sec = document.createElement('div');
+          sec.style.marginBottom = '1rem';
+          const title = document.createElement('h4');
+          title.textContent = entry.item;
+          sec.appendChild(title);
+          const list = document.createElement('ul');
+          entry.commands.forEach(cmdObj => {
+            const li = document.createElement('li');
+            const cmd = document.createElement('strong');
+            cmd.textContent = cmdObj.cmd + ': ';
+            const eff = document.createElement('span');
+            eff.textContent = cmdObj.effect;
+            li.appendChild(cmd);
+            li.appendChild(eff);
+            list.appendChild(li);
+          });
+          sec.appendChild(list);
+          cursedContainer.appendChild(sec);
+        });
+      }
+
+      /* Build objective tracker */
+      function buildObjectives() {
+        const container = document.getElementById('objectiveList');
+        container.innerHTML = '';
+        // load completed objectives from localStorage
+        const completed = JSON.parse(localStorage.getItem('phas_objectives') || '{}');
+        objectivesList.forEach(obj => {
+          const label = document.createElement('label');
+          label.style.display = 'block';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = !!completed[obj];
+          checkbox.addEventListener('change', () => {
+            completed[obj] = checkbox.checked;
+            localStorage.setItem('phas_objectives', JSON.stringify(completed));
+          });
+          label.appendChild(checkbox);
+          label.appendChild(document.createTextNode(' ' + obj));
+          container.appendChild(label);
+        });
+      }
+
+      /* Build settings form */
+      function buildSettings() {
+        const container = document.getElementById('settingsForm');
+        container.innerHTML = '';
+        // load saved settings or use defaults
+        const savedSettings = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+        settingsDefinitions.forEach(def => {
+          const row = document.createElement('div');
+          row.style.marginBottom = '0.6rem';
+          const label = document.createElement('label');
+          label.textContent = def.label;
+          label.style.marginRight = '0.5rem';
+          row.appendChild(label);
+          let input;
+          if (def.type === 'boolean') {
+            input = document.createElement('input');
+            input.type = 'checkbox';
+            input.checked = savedSettings[def.key] !== undefined ? savedSettings[def.key] : def.default;
+          } else if (def.type === 'color') {
+            input = document.createElement('input');
+            input.type = 'color';
+            input.value = savedSettings[def.key] || def.default;
+          } else if (def.type === 'select') {
+            input = document.createElement('select');
+            def.options.forEach(opt => {
+              const optionEl = document.createElement('option');
+              optionEl.value = opt;
+              optionEl.textContent = opt;
+              input.appendChild(optionEl);
+            });
+            input.value = savedSettings[def.key] || def.default;
+          } else if (def.type === 'range') {
+            input = document.createElement('input');
+            input.type = 'range';
+            input.min = def.min;
+            input.max = def.max;
+            input.step = def.step;
+            input.value = savedSettings[def.key] || def.default;
+          }
+          input.id = 'setting_' + def.key;
+          // If this setting controls the overlay position, update immediately on change
+          if (def.key === 'overlayPosition') {
+            input.addEventListener('change', (e) => {
+              const newPos = e.target.value;
+              // Persist new overlay position so that applyOverlayPosition can use it instantly
+              const currentSettings = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+              currentSettings.overlayPosition = newPos;
+              localStorage.setItem('phas_settings', JSON.stringify(currentSettings));
+              // Apply the new overlay position without needing to save settings
+              applyOverlayPosition();
+            });
+          }
+          row.appendChild(input);
+          container.appendChild(row);
+        });
+        // apply saved settings
+        applySettings();
+      }
+
+      /* Apply settings to the interface */
+      function applySettings() {
+        const savedSettings = JSON.parse(localStorage.getItem('phas_settings') || '{}');
+        // accent colour
+        if (savedSettings.accentColor) {
+          document.documentElement.style.setProperty('--accent', savedSettings.accentColor);
+        }
+        // dark mode preference
+        if (savedSettings.darkModePref !== undefined) {
+          darkMode = savedSettings.darkModePref;
+          applyTheme();
+        }
+        // color‑blind palette and high contrast
+        if (savedSettings.colorBlind) {
+          // Provide a palette with high differentiation; yellow accent on dark background
+          document.documentElement.style.setProperty('--accent', '#e0b400');
+          document.documentElement.style.setProperty('--background', darkMode ? '#112233' : '#ffffff');
+          document.documentElement.style.setProperty('--background-gradient', darkMode ? '#112233' : '#ffffff');
+          document.documentElement.style.setProperty('--text', darkMode ? '#ffffff' : '#000000');
+          document.documentElement.style.setProperty('--card-bg', darkMode ? '#223344' : '#f8f8f8');
+          document.documentElement.style.setProperty('--card-border', darkMode ? '#334455' : '#cccccc');
+          document.documentElement.style.setProperty('--toolbar-bg', darkMode ? '#223344' : '#f2f2f2');
+          document.documentElement.style.setProperty('--toolbar-border', darkMode ? '#334455' : '#cccccc');
+          document.documentElement.style.setProperty('--toolbar-button-bg', darkMode ? '#334455' : '#eaeaea');
+          document.documentElement.style.setProperty('--toolbar-button-hover', darkMode ? '#445566' : '#d0d0d0');
+          document.documentElement.style.setProperty('--filter-bg', darkMode ? '#223344' : '#e5e5e5');
+        }
+        if (savedSettings.highContrast) {
+          document.body.style.filter = 'contrast(1.5)';
+        } else {
+          document.body.style.filter = '';
+        }
+        // font theme selection: allow switching between default and spooky fonts
+        if (savedSettings.fontTheme) {
+          const theme = savedSettings.fontTheme;
+          // Apply font based on selected theme; fonts are preloaded via Google Fonts
+          if (theme === 'Creepster') {
+            document.body.style.fontFamily = '"Creepster", sans-serif';
+          } else if (theme === 'Nosifer') {
+            document.body.style.fontFamily = '"Nosifer", sans-serif';
+          } else if (theme === 'Special Elite') {
+            document.body.style.fontFamily = '"Special Elite", sans-serif';
+          } else if (theme === 'Eater') {
+            document.body.style.fontFamily = '"Eater", sans-serif';
+          } else {
+            // Default resets to system font (Inter is used globally via body stylesheet)
+            document.body.style.fontFamily = '';
+          }
+        } else {
+          document.body.style.fontFamily = '';
+        }
+        // font size
+        if (savedSettings.fontSize) {
+          let size;
+          if (savedSettings.fontSize === 'Small') size = '0.9rem';
+          else if (savedSettings.fontSize === 'Large') size = '1.1rem';
+          else size = '1rem';
+          document.body.style.fontSize = size;
+        }
+        // rounded corners
+        if (savedSettings.roundedCorners === false) {
+          document.documentElement.style.setProperty('--card-radius', '0px');
+        } else {
+          document.documentElement.style.setProperty('--card-radius', '8px');
+        }
+
+        // Card background colour customisation
+        if (savedSettings.cardBackground) {
+          document.documentElement.style.setProperty('--card-bg', savedSettings.cardBackground);
+        }
+
+        // Layout density customisation: adjust card padding and grid gap
+        if (savedSettings.layoutDensity) {
+          let pad, gap;
+          if (savedSettings.layoutDensity === 'Compact') {
+            pad = '0.4rem';
+            gap = '0.5rem';
+          } else if (savedSettings.layoutDensity === 'Comfortable') {
+            pad = '1rem';
+            gap = '1.2rem';
+          } else {
+            // Cozy (default)
+            pad = '0.7rem';
+            gap = '0.8rem';
+          }
+          document.documentElement.style.setProperty('--card-padding', pad);
+          document.documentElement.style.setProperty('--grid-gap', gap);
+        }
+
+        // Overlay panel position customisation
+        if (savedSettings.overlayPosition) {
+          const panel = document.getElementById('overlayPanel');
+          if (panel) {
+            // reset positioning so CSS rules do not conflict: remove existing absolute positioning
+            panel.style.removeProperty('top');
+            panel.style.removeProperty('bottom');
+            panel.style.removeProperty('left');
+            panel.style.removeProperty('right');
+            const offset = '20px';
+            switch (savedSettings.overlayPosition) {
+              case 'Top left':
+                panel.style.top = offset;
+                panel.style.left = offset;
+                break;
+              case 'Bottom right':
+                panel.style.bottom = offset;
+                panel.style.right = offset;
+                break;
+              case 'Bottom left':
+                panel.style.bottom = offset;
+                panel.style.left = offset;
+                break;
+              default:
+                // Top right as default
+                panel.style.top = offset;
+                panel.style.right = offset;
+                break;
+            }
+          }
+        }
+        // In unified view we hide or show entire sections instead of nav buttons
+        // Randomizer tab visibility (other legacy tabs have been merged into Modes)
+        const randomizerSection = document.getElementById('randomizerView');
+        if (randomizerSection) {
+          randomizerSection.style.display = savedSettings.enableRandomizer === false ? 'none' : 'block';
+        }
+
+        // Apply overlay panel position after updating settings
+        applyOverlayPosition();
+
+        // difficulty mode does not affect filtering yet; but we store it for future use
+        // apply language translations
+        applyLanguage(savedSettings.language || 'English');
+      }
+
+      /* Apply basic UI translations */
+      function applyLanguage(lang) {
+        if (!lang || lang === 'English') return; // default
+        const dict = translations[lang];
+        if (!dict) return;
+        // translate nav buttons
+        document.querySelectorAll('#mainNav .nav-btn').forEach(btn => {
+          const key = btn.textContent.trim();
+          if (dict[key]) {
+            btn.textContent = dict[key];
+          }
+        });
+        // translate header
+        const header = document.getElementById('appHeader');
+        if (header && dict['Phasmophobia Helper']) {
+          header.textContent = dict['Phasmophobia Helper'];
+        }
+      }
+
+      /* Save settings when user clicks save */
+      document.getElementById('saveSettings').addEventListener('click', () => {
+        const settingsObj = {};
+        settingsDefinitions.forEach(def => {
+          const el = document.getElementById('setting_' + def.key);
+          if (!el) return;
+          if (def.type === 'boolean') {
+            settingsObj[def.key] = el.checked;
+          } else if (def.type === 'color' || def.type === 'range' || def.type === 'select') {
+            settingsObj[def.key] = el.value;
+          }
+        });
+        localStorage.setItem('phas_settings', JSON.stringify(settingsObj));
+        applySettings();
+        alert('Settings saved. Some changes may require page reload.');
+      });
+
+      /* Build help page */
+      function buildHelp() {
+        const helpDiv = document.getElementById('helpContent');
+        helpDiv.innerHTML = helpText;
+      }
+
+      /* Update version in about page */
+      function updateVersion() {
+        const verEl = document.getElementById('appVersion');
+        if (verEl) verEl.textContent = appVersion;
+        const footEl = document.getElementById('footerVersion');
+        if (footEl) footEl.textContent = appVersion;
+      }
+
+      /* Challenge handling */
+      document.getElementById('saveWeeklyChallenge').addEventListener('click', () => {
+        const txt = document.getElementById('weeklyChallengeInput').value;
+        localStorage.setItem('phas_weekly', txt);
+        alert('Weekly challenge saved.');
+      });
+      document.getElementById('bloodMoonToggle').addEventListener('change', (e) => {
+        const info = document.getElementById('bloodMoonInfo');
+        const tools = document.getElementById('bloodMoonTools');
+        if (info) info.style.display = e.target.checked ? 'block' : 'none';
+        if (tools) tools.style.display = e.target.checked ? 'block' : 'none';
+        localStorage.setItem('phas_bloodmoon', e.target.checked ? 'true' : 'false');
+      });
+
+      /* Load saved challenge and blood moon on page load */
+      const savedChallenge = localStorage.getItem('phas_weekly');
+      if (savedChallenge) {
+        document.getElementById('weeklyChallengeInput').value = savedChallenge;
+      }
+      const savedBlood = localStorage.getItem('phas_bloodmoon');
+      // Show/hide blood moon info and tools based on saved state
+      const bmToggleEl = document.getElementById('bloodMoonToggle');
+      const bmInfoEl = document.getElementById('bloodMoonInfo');
+      const bmToolsEl = document.getElementById('bloodMoonTools');
+      if (savedBlood === 'true') {
+        if (bmToggleEl) bmToggleEl.checked = true;
+        if (bmInfoEl) bmInfoEl.style.display = 'block';
+        if (bmToolsEl) bmToolsEl.style.display = 'block';
+      } else {
+        // ensure unchecked by default and hide info/tools when not enabled
+        if (bmToggleEl) bmToggleEl.checked = false;
+        if (bmInfoEl) bmInfoEl.style.display = 'none';
+        if (bmToolsEl) bmToolsEl.style.display = 'none';
+      }
+
+      /* Difficulty builder logic */
+      const generateDifficultyBtn = document.getElementById('generateDifficulty');
+      if (generateDifficultyBtn) {
+        generateDifficultyBtn.addEventListener('click', () => {
+          // Collect values
+          const startSanity = parseInt(document.getElementById('diffStartSanity').value || 100);
+          const pillRestore = parseInt(document.getElementById('diffPillRestore').value || 50);
+          const grace = parseInt(document.getElementById('diffGrace').value || 5);
+          const evidenceCount = document.getElementById('diffEvidence').value;
+          const huntDur = parseInt(document.getElementById('diffHuntDuration').value || 60);
+          const speedMult = parseFloat(document.getElementById('diffSpeed').value || 1);
+          // Build a simple preset object
+          const preset = {
+            startSanity,
+            pillRestore,
+            grace,
+            evidenceCount,
+            huntDur,
+            speedMult
+          };
+          // Generate a base64 string as code
+          const code = btoa(JSON.stringify(preset));
+          document.getElementById('difficultyCode').textContent = 'Preset Code: ' + code;
+        });
+      }
+
+      /* Timer implementation */
+      let smudgeInterval = null;
+      let smudgeSeconds = 0;
+      function updateSmudge() {
+        smudgeSeconds++;
+        // update main and mini timers
+        const formatted = formatTime(smudgeSeconds);
+        const mainEl = document.getElementById('smudgeTimer');
+        if (mainEl) mainEl.textContent = formatted;
+        const miniEl = document.getElementById('smudgeTimerMini');
+        if (miniEl) miniEl.textContent = formatted;
+      }
+      // Smudge timer controls (main and mini)
+      function startSmudgeTimer() {
+        if (smudgeInterval) return;
+        smudgeInterval = setInterval(updateSmudge, 1000);
+      }
+      function resetSmudgeTimer() {
+        if (smudgeInterval) {
+          clearInterval(smudgeInterval);
+          smudgeInterval = null;
+        }
+        smudgeSeconds = 0;
+        const mainEl = document.getElementById('smudgeTimer');
+        if (mainEl) mainEl.textContent = '00:00';
+        const miniEl = document.getElementById('smudgeTimerMini');
+        if (miniEl) miniEl.textContent = '00:00';
+      }
+      const startSmudgeBtn = document.getElementById('startSmudge');
+      if (startSmudgeBtn) startSmudgeBtn.addEventListener('click', startSmudgeTimer);
+      const resetSmudgeBtn = document.getElementById('resetSmudge');
+      if (resetSmudgeBtn) resetSmudgeBtn.addEventListener('click', resetSmudgeTimer);
+      const startSmudgeMiniBtn = document.getElementById('startSmudgeMini');
+      if (startSmudgeMiniBtn) startSmudgeMiniBtn.addEventListener('click', startSmudgeTimer);
+      const resetSmudgeMiniBtn = document.getElementById('resetSmudgeMini');
+      if (resetSmudgeMiniBtn) resetSmudgeMiniBtn.addEventListener('click', resetSmudgeTimer);
+      // Hunt timer
+      let huntInterval = null;
+      let huntSeconds = 0;
+      function updateHunt() {
+        huntSeconds++;
+        const formatted = formatTime(huntSeconds);
+        const mainEl = document.getElementById('huntTimer');
+        if (mainEl) mainEl.textContent = formatted;
+        const miniEl = document.getElementById('huntTimerMini');
+        if (miniEl) miniEl.textContent = formatted;
+      }
+      function startHuntTimer() {
+        if (huntInterval) return;
+        huntInterval = setInterval(updateHunt, 1000);
+      }
+      function resetHuntTimer() {
+        if (huntInterval) {
+          clearInterval(huntInterval);
+          huntInterval = null;
+        }
+        huntSeconds = 0;
+        const mainEl = document.getElementById('huntTimer');
+        if (mainEl) mainEl.textContent = '00:00';
+        const miniEl = document.getElementById('huntTimerMini');
+        if (miniEl) miniEl.textContent = '00:00';
+      }
+      const startHuntBtn = document.getElementById('startHunt');
+      if (startHuntBtn) startHuntBtn.addEventListener('click', startHuntTimer);
+      const resetHuntBtn = document.getElementById('resetHunt');
+      if (resetHuntBtn) resetHuntBtn.addEventListener('click', resetHuntTimer);
+      const startHuntMiniBtn = document.getElementById('startHuntMini');
+      if (startHuntMiniBtn) startHuntMiniBtn.addEventListener('click', startHuntTimer);
+      const resetHuntMiniBtn = document.getElementById('resetHuntMini');
+      if (resetHuntMiniBtn) resetHuntMiniBtn.addEventListener('click', resetHuntTimer);
+      // Cooldown timer
+      let cooldownInterval = null;
+      let cooldownSeconds = 0;
+      function updateCooldown() {
+        cooldownSeconds++;
+        const formatted = formatTime(cooldownSeconds);
+        const mainEl = document.getElementById('cooldownTimer');
+        if (mainEl) mainEl.textContent = formatted;
+        const miniEl = document.getElementById('cooldownTimerMini');
+        if (miniEl) miniEl.textContent = formatted;
+      }
+      function startCooldownTimer() {
+        if (cooldownInterval) return;
+        cooldownInterval = setInterval(updateCooldown, 1000);
+      }
+      function resetCooldownTimer() {
+        if (cooldownInterval) {
+          clearInterval(cooldownInterval);
+          cooldownInterval = null;
+        }
+        cooldownSeconds = 0;
+        const mainEl = document.getElementById('cooldownTimer');
+        if (mainEl) mainEl.textContent = '00:00';
+        const miniEl = document.getElementById('cooldownTimerMini');
+        if (miniEl) miniEl.textContent = '00:00';
+      }
+      const startCooldownBtn = document.getElementById('startCooldown');
+      if (startCooldownBtn) startCooldownBtn.addEventListener('click', startCooldownTimer);
+      const resetCooldownBtn = document.getElementById('resetCooldown');
+      if (resetCooldownBtn) resetCooldownBtn.addEventListener('click', resetCooldownTimer);
+      const startCooldownMiniBtn = document.getElementById('startCooldownMini');
+      if (startCooldownMiniBtn) startCooldownMiniBtn.addEventListener('click', startCooldownTimer);
+      const resetCooldownMiniBtn = document.getElementById('resetCooldownMini');
+      if (resetCooldownMiniBtn) resetCooldownMiniBtn.addEventListener('click', resetCooldownTimer);
+      // Format seconds into mm:ss
+      function formatTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      // Sanity calculator
+      document.getElementById('calcSanity').addEventListener('click', () => {
+        const start = parseFloat(document.getElementById('startingSanity').value) || 0;
+        const passive = parseFloat(document.getElementById('passiveMinutes').value) || 0;
+        const active = parseFloat(document.getElementById('activeMinutes').value) || 0;
+        // Passive drain: 1% per minute; active drain: 2% per minute
+        const drained = (passive * 1) + (active * 2);
+        const finalSanity = Math.max(0, start - drained);
+        document.getElementById('sanityResult').textContent = 'Estimated sanity after ' + passive + ' passive minutes and ' + active + ' active minutes: ' + finalSanity.toFixed(1) + '%';
+      });
+
+      /* Footstep tracker for Myling testing */
+      const footstepTimes = [];
+      document.getElementById('logFootstep').addEventListener('click', () => {
+        const now = Date.now();
+        footstepTimes.push(now);
+        updateFootstepList();
+      });
+      document.getElementById('resetFootsteps').addEventListener('click', () => {
+        footstepTimes.length = 0;
+        updateFootstepList();
+      });
+      function updateFootstepList() {
+        const listEl = document.getElementById('footstepList');
+        const avgEl = document.getElementById('footstepAverage');
+        listEl.innerHTML = '';
+        let prev = null;
+        let intervals = [];
+        footstepTimes.forEach((t, idx) => {
+          const li = document.createElement('li');
+          li.textContent = (idx + 1) + ': ' + new Date(t).toLocaleTimeString();
+          listEl.appendChild(li);
+          if (prev !== null) {
+            intervals.push((t - prev) / 1000);
+          }
+          prev = t;
+        });
+        if (intervals.length) {
+          const avg = intervals.reduce((a,b) => a+b, 0) / intervals.length;
+          avgEl.textContent = 'Average interval: ' + avg.toFixed(1) + ' seconds';
+        } else {
+          avgEl.textContent = '';
+        }
+      }
+
+      /* Randomiser */
+      document.getElementById('randomGhost').addEventListener('click', () => {
+        const rand = data.ghosts[Math.floor(Math.random() * data.ghosts.length)];
+        document.getElementById('randomResult').textContent = 'Random Ghost: ' + rand.name;
+      });
+      document.getElementById('randomMap').addEventListener('click', () => {
+        const rand = data.maps[Math.floor(Math.random() * data.maps.length)];
+        document.getElementById('randomResult').textContent = 'Random Map: ' + rand.name;
+      });
+    })();
+  </script>
+  <footer style="text-align:center; padding:0.5rem 0; font-size:0.8rem; background:var(--toolbar-bg); border-top:1px solid var(--toolbar-border);">
+    <span>Phasmophobia Helper v<span id="footerVersion"></span> — Created by Frank Kroto</span>
+  </footer>
+</body>
+</html>
